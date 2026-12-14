@@ -1,0 +1,79 @@
+import { test, expect } from "@playwright/test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { makeApp } from "../../apps/api/src/app";
+import { personal } from "../../apps/api/src/personal";
+
+const url = "http://127.0.0.1:3492";
+const api = makeApp(true);
+let folder: string;
+test.beforeAll(async () => {
+  folder = await mkdtemp(join(tmpdir(), "arturo-ui-"));
+  await personal(api, 3492, join(folder, "postgres"));
+  await api.listen({ host: "127.0.0.1", port: 3492 });
+});
+test.afterAll(async () => {
+  await api.close();
+  if (folder) await rm(folder, { recursive: true, force: true });
+});
+test("RF-06 sessão local, tarefa, pausa e retomada depois de sair", async ({ page }) => {
+  test.setTimeout(30000);
+  page.on("pageerror", (err) => {
+    throw err;
+  });
+  page.on("request", (request) => expect(new URL(request.url()).origin).toBe(url));
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const signin = async () => {
+    await page.getByLabel("Usuário").fill("visitante");
+    await page.getByLabel("Senha", { exact: true }).fill("Demonstração!1234");
+  };
+  await page.setViewportSize({ width: 1366, height: 820 });
+  await page.goto(url);
+  await expect(button("Entrar")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: "test-results/conta.png", fullPage: true });
+  await button("Criar conta local").click();
+  await signin();
+  await button("Criar conta").click();
+  await expect(button("IA simulada")).toBeVisible();
+  await button("Selecionar projeto").click();
+  await button("Novo projeto").click();
+  await page.getByLabel("Nome do projeto").fill("Projeto pessoal");
+  await button("Criar projeto").click();
+  await page.getByLabel("Descrição da tarefa").fill("Revisar o orçamento do projeto");
+  await button("Executar").click();
+  await expect(page.locator("progress")).not.toHaveAttribute("value", "0");
+  await button("Pausar").click();
+  await expect(button("Continuar")).toBeVisible();
+  const progress = await page.locator("progress").getAttribute("value");
+  await page.reload();
+  await expect(button("Continuar")).toBeVisible();
+  expect(await page.locator("progress").getAttribute("value")).toBe(progress);
+  await page.screenshot({ path: "test-results/pessoal.png", fullPage: true });
+  await page.getByRole("button", { name: /Minha conta/ }).click();
+  await button("Sair da conta").click();
+  await expect(button("Entrar")).toBeVisible();
+  await page.reload();
+  await signin();
+  await button("Entrar").click();
+  await button("Ver histórico").click();
+  await expect(page.locator(".item")).toHaveCount(1);
+  await page.getByRole("button", { name: /Revisar o orçamento/ }).click();
+  await button("Continuar simulação").click();
+  await expect(button("Pausar")).toBeVisible();
+  await expect(page.locator(".taskname")).toContainText("Projeto pessoal");
+});
+test("conta local em celular, foco e erro de autenticação", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(url);
+  await expect(page.getByRole("heading", { name: "Acesse seu espaço" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.screenshot({ path: "test-results/conta-mobile.png", fullPage: true });
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Usuário")).toBeFocused();
+  await page.getByLabel("Usuário").fill("outra-conta");
+  await page.getByLabel("Senha", { exact: true }).fill("Senha!teste1234");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("alert")).toHaveText("Usuário ou senha inválidos.");
+});
