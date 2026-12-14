@@ -85,7 +85,8 @@ export function StudioPage({
   const [team, group] = useState(false);
   const [memory, remember] = useState(true);
   const [approval, gate] = useState(true);
-  const [busy, wait] = useState(false);
+  const [pending, wait] = useState<StudioAction["action"] | null>(null);
+  const busy = pending !== null;
   const [error, warn] = useState("");
   const [notice, tell] = useState("");
   const title = useRef<HTMLHeadingElement>(null);
@@ -93,10 +94,10 @@ export function StudioPage({
   const key = useRef({ value: "", id: "" });
   const watch = !service && data?.runs.some((r) => r.phase === "running" || r.phase === "queued");
   async function submit(action: StudioAction, reloadNote = false) {
-    if (!username) return;
+    if (!username || busy) return;
     const ticket = ++serial.current;
-    if (action.action !== "read") {
-      wait(true);
+    if (reloadNote || action.action !== "read") {
+      wait(action.action);
       tell("");
     }
     try {
@@ -120,9 +121,8 @@ export function StudioPage({
       } else if (reloadNote || !data || action.action === "note") {
         write(result.note);
         version(result.revision);
-        tell("");
+        if (action.action === "note") tell("Caderno salvo.");
       }
-      if (action.action === "note") tell("Caderno salvo.");
       if (action.action === "create") {
         choose(action.work.id);
         edit("");
@@ -140,7 +140,7 @@ export function StudioPage({
         else warn(errorText(e));
       }
     } finally {
-      if (ticket === serial.current) wait(false);
+      if (ticket === serial.current) wait(null);
     }
   }
   useEffect(() => {
@@ -209,12 +209,13 @@ export function StudioPage({
       {error}{" "}
       <button
         type="button"
+        disabled={busy}
         onClick={() => {
           if (!draft?.current || confirm("Descartar a edição e carregar o caderno salvo?"))
             void submit({ action: "read", project }, true);
         }}
       >
-        Atualizar
+        {pending === "read" ? "Atualizando…" : "Atualizar"}
       </button>
     </div>
   );
@@ -255,7 +256,7 @@ export function StudioPage({
           disabled={busy || !dirty}
           onClick={() => submit({ action: "note", project, text: note, revision })}
         >
-          {busy ? "Salvando…" : "Salvar caderno"}
+          {pending === "note" ? "Salvando…" : "Salvar caderno"}
         </button>
         {notice && <p role="status">{notice}</p>}
         {service && <small>{note.length} / 2000</small>}

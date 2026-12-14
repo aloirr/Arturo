@@ -395,6 +395,7 @@ h3 {
 }
 .left {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--gap);
   min-width: 0;
 }
