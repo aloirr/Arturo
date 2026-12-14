@@ -1,5 +1,7 @@
 # Arturo · 0.3.0
 
+[Ver todas as telas no GitHub, inclusive no celular](docs/telas/README.md)
+
 Central pessoal de agentes em português. A versão local salva contas, projetos e histórico de simulações no computador que executa o servidor. Claude, ChatGPT e Gemini, suas cotas e o progresso são ilustrativos. Nenhuma solicitação sai para provedores de IA.
 
 ## Usar com uma conta local

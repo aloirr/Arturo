@@ -17,3 +17,8 @@ T-0007 · gerente-projetos · Repositório oficial em https://github.com/aloirr/
 T-0008 a T-0011 · Persistência, autenticação, painel, testes e documentação. Ver .coord/tarefas/T-0008.md. Sem serviços pagos ou execução real de IA.
 
 Os quatro lotes estão em revisão. Os critérios RF-04 a RF-06, RN-SEG-01 e RN-CUSTO-001 constam em docs/produto/escopo.md. Há cadastro local. Contas de provedores continuam fora do escopo desta entrega.
+
+## v0.4.0 · evidências e conexões
+T-0012 · gerente-projetos · RF-07 e RN-UI-02. Galeria pública com imagens de teste legíveis fora da conversa, links diretos e protocolo de validação em docs/telas.
+
+T-0013 a T-0016 · Contrato de diagnóstico, painel, testes e documentação. Critérios em .coord/tarefas/T-0012.md.
