@@ -168,15 +168,19 @@ async function request(port, path, origin, body) {
   });
 }
 
-async function probe(port, origin) {
+async function checkHealth(port, origin, ready) {
   const health = await request(port, "/v1/saude", origin);
-  assert.equal(health.status, 200);
+  assert.equal(health.status, ready ? 200 : 503);
   assert.deepEqual(await health.json(), {
     ...revision(version, sha),
-    status: "ok",
-    banco: "ok",
-    modo: "operacao",
+    status: ready ? "ok" : "degradado",
+    banco: ready ? "ok" : "fora",
+    modo: ready ? "operacao" : "manutencao_banco",
   });
+}
+
+async function probe(port, origin) {
+  await checkHealth(port, origin, true);
   const web = await request(port, "/", origin);
   assert.equal(web.status, 200);
   const html = await web.text();
@@ -186,6 +190,7 @@ async function probe(port, origin) {
 
 async function exercise(cluster) {
   const account = { username: "amostra", password: randomUUID() };
+  const second = { username: "outra", password: randomUUID() };
   const migrate = () =>
     execFileSync(process.execPath, ["apps/api/src/migrate.mjs"], {
       cwd: accepted,
@@ -201,7 +206,8 @@ async function exercise(cluster) {
   });
   const first = await launch(cluster);
   await probe(first.port);
-  assert.equal((await request(first.port, "/v1/register", null, account)).status, 200);
+  for (const user of [account, second])
+    assert.equal((await request(first.port, "/v1/register", null, user)).status, 200);
   await stop(first.child);
   migrate();
   done("migração repetível, cadastro em loopback e reinício");
@@ -213,18 +219,39 @@ async function exercise(cluster) {
     await probe(server.port, origin);
     assert.equal((await request(server.port, "/v1/register", origin, account)).status, 403);
     done("revisão, web, migrações, modo de operação e cadastro fechado");
-    await checkBrowser(gateway, account, evidence);
-    done("HTTPS, teclado, Maestro, Caderno, pausa, persistência e saída");
+    await checkBrowser(gateway, account, second, evidence);
+    done("HTTPS, teclado, temas, Maestro, Caderno, pausa e saída");
+    done("recuperação de rascunho, conflito de revisão e isolamento entre contas");
     await cluster.sql("INSERT INTO versions VALUES (99999)");
-    assert.equal((await request(server.port, "/v1/saude", origin)).status, 503);
+    await checkHealth(server.port, origin, false);
     assert.throws(migrate, /Falha na migração/);
     await cluster.sql("DELETE FROM versions WHERE version=99999");
     await probe(server.port, origin);
-    await cluster.sql("REVOKE SELECT ON notebooks FROM arturo_member");
-    assert.equal((await request(server.port, "/v1/saude", origin)).status, 503);
-    await cluster.sql("GRANT SELECT ON notebooks TO arturo_member");
-    await probe(server.port, origin);
-    done("recusa de histórico incompatível e recuperação após falha de permissão");
+    for (const privilege of [
+      "SELECT ON notebooks",
+      "UPDATE ON notebooks",
+      "INSERT ON tasks",
+      "DELETE ON maestro",
+    ]) {
+      await cluster.sql(`REVOKE ${privilege} FROM arturo_member`);
+      await checkHealth(server.port, origin, false);
+      await cluster.sql(`GRANT ${privilege} TO arturo_member`);
+      await checkHealth(server.port, origin, true);
+    }
+    done("recusa de histórico incompatível e recuperação de permissões de leitura e escrita");
+    const original = await cluster.sql(`SELECT pg_get_expr(polqual,polrelid) AS filter
+      FROM pg_policy WHERE polname='notebook_owner' AND polrelid='notebooks'::regclass`);
+    await cluster.sql("ALTER POLICY notebook_owner ON notebooks USING (false)");
+    await checkHealth(server.port, origin, false);
+    await cluster.sql(
+      `ALTER POLICY notebook_owner ON notebooks USING (${original.rows[0].filter})`,
+    );
+    await checkHealth(server.port, origin, true);
+    await cluster.sql("CREATE POLICY extra ON notebooks USING (false)");
+    await checkHealth(server.port, origin, false);
+    await cluster.sql("DROP POLICY extra ON notebooks");
+    await checkHealth(server.port, origin, true);
+    done("detecção e recuperação de política de isolamento alterada ou adicional");
     await stop(server.child);
     const restored = await launch(cluster, origin);
     await probe(restored.port, origin);
