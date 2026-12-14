@@ -1,3 +1,4 @@
+import metadata from "../../../package.json" with { type: "json" };
 import { studio, type Station } from "./studio";
 import { maestro } from "./maestro";
 import type { AccountProbe } from "./connections";
@@ -25,7 +26,7 @@ const token = (req: FastifyRequest) => req.cookies[key] ?? "";
 export async function personal(
   app: FastifyInstance,
   port: number,
-  directory?: string,
+  directory?: string | { url: string },
   probe?: Probe,
   profiles?: AccountProbe,
   station?: Station,
@@ -35,6 +36,17 @@ export async function personal(
     await db.close();
   });
   app.register(cookie);
+  app.get("/v1/saude", async (_, res) => {
+    const ok = await db.query("SELECT 1 FROM versions LIMIT 1").then(
+      (result) => result.rows.length === 1,
+      () => false,
+    );
+    return res.code(ok ? 200 : 503).send({
+      status: ok ? "ok" : "degradado",
+      versao: metadata.version,
+      banco: ok ? "ok" : "fora",
+    });
+  });
   const host = `127.0.0.1:${port}`;
   app.addHook("onRequest", async (req, res) => {
     res.header("Cache-Control", "no-store").header("X-Content-Type-Options", "nosniff");

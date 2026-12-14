@@ -1,4 +1,3 @@
-CREATE ROLE arturo_member NOLOGIN NOSUPERUSER NOBYPASSRLS;
 CREATE TABLE accounts (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  username text UNIQUE NOT NULL, salt text NOT NULL, digest text NOT NULL,

@@ -1,4 +1,4 @@
-import type { PGlite } from "@electric-sql/pglite";
+import type { Database } from "./database";
 import type { FastifyInstance } from "fastify";
 import { maestroAction, type Link, type Saved } from "@arturo/contracts";
 import { session } from "./auth";
@@ -7,7 +7,7 @@ import type { Probe, AccountProbe } from "./connections";
 
 export async function maestro(
   app: FastifyInstance,
-  db: PGlite,
+  db: Database,
   key: string,
   base?: Probe,
   profiles?: AccountProbe,

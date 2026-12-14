@@ -1,4 +1,4 @@
-import type { PGlite, Transaction } from "@electric-sql/pglite";
+import type { Database, Transaction } from "./database";
 import type { FastifyInstance } from "fastify";
 import { studioAction, type Run, type Studio, type Piece } from "@arturo/contracts";
 import { eligibleLocal } from "@arturo/policies";
@@ -49,7 +49,7 @@ function compose(run: Run, role: string) {
     .join("\n\n");
 }
 
-export async function studio(app: FastifyInstance, db: PGlite, key: string, station?: Station) {
+export async function studio(app: FastifyInstance, db: Database, key: string, station?: Station) {
   const owner = station
     ? (
         await db.query<{ id: string }>("SELECT id FROM accounts WHERE username=$1", [

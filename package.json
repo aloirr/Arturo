@@ -14,20 +14,26 @@
     "test": "vitest run tests/unit",
     "build": "vite build apps/web && node scripts/avisos.mjs",
     "e2e": "playwright test",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm e2e && node scripts/coord.mjs verificar"
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm e2e && node scripts/coord.mjs verificar",
+    "test:postgres": "vitest run tests/integration",
+    "db:migrar": "tsx apps/api/src/migrate.ts",
+    "servico": "tsx apps/api/src/service.ts",
+    "pacote": "pnpm build && node apps/api/release.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.3.0",
     "@playwright/test": "^1.57.0",
+    "@tailwindcss/vite": "^4.1",
     "@types/node": "^24",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "esbuild": "^0.28.2",
+    "tailwindcss": "^4.1",
     "tsx": "^4.21.0",
     "typescript": "~5.9.3",
     "vite": "^7.3.0",
     "vite-plugin-singlefile": "^2.3.0",
-    "vitest": "^4.0.0",
-    "@tailwindcss/vite": "^4.1",
-    "tailwindcss": "^4.1"
+    "vitest": "^4.0.0"
   }
 }

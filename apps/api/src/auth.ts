@@ -1,5 +1,5 @@
 import { randomBytes, scrypt, timingSafeEqual, createHash } from "node:crypto";
-import type { PGlite } from "@electric-sql/pglite";
+import { restrict, type Database } from "./database";
 
 const derive = (password: string, salt: string) =>
   new Promise<Buffer>((resolve, reject) => {
@@ -10,7 +10,7 @@ const derive = (password: string, salt: string) =>
 export const digest = (token: string) => createHash("sha256").update(token).digest("hex");
 type User = { id: string; username: string };
 export async function authenticate(
-  db: PGlite,
+  db: Database,
   username: string,
   password: string,
   create: boolean,
@@ -25,10 +25,12 @@ export async function authenticate(
           [username, salt, hash],
         )
       ).rows[0];
-      if (account)
+      if (account) {
+        await restrict(tx, account.id);
         await tx.query("INSERT INTO projects(owner_id,name) VALUES ($1,'Meu projeto')", [
           account.id,
         ]);
+      }
       return account;
     });
   }
@@ -42,7 +44,7 @@ export async function authenticate(
   if (!account || !timingSafeEqual(key, Buffer.from(account.digest, "hex"))) return;
   return { id: account.id, username };
 }
-export async function issue(db: PGlite, id: string, previous: string) {
+export async function issue(db: Database, id: string, previous: string) {
   const token = randomBytes(32).toString("hex");
   await db.transaction(async (tx) => {
     await tx.query("DELETE FROM sessions WHERE expires_at<=now() OR digest=$1", [digest(previous)]);
@@ -53,7 +55,7 @@ export async function issue(db: PGlite, id: string, previous: string) {
   });
   return token;
 }
-export async function session(db: PGlite, token: string) {
+export async function session(db: Database, token: string) {
   if (!/^[a-f0-9]{64}$/.test(token)) return;
   return (
     await db.query<User>(
