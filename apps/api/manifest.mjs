@@ -24,8 +24,8 @@ export function revision(version, sha) {
     typeof version === "string" &&
       typeof sha === "string" &&
       /^\d+\.\d+\.\d+$/.test(version) &&
-      /^[0-9a-f]{40}$/.test(sha),
-    "Versão ou SHA inválido.",
+      /^[0-9a-f]{64}$/.test(sha),
+    "Versão ou SHA-256 do Git inválido.",
   );
   return { produto: "arturo", versao: version, sha, migracao_head: migrations.at(-1) };
 }
