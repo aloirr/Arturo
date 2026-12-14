@@ -7,7 +7,7 @@ import {
   ShieldCheck,
   Terminal,
 } from "lucide-react";
-import { type Agent, type Diagnostic, diagnostic } from "@arturo/contracts";
+import { type Agent, type Diagnostic, diagnostic, catalog } from "@arturo/contracts";
 import { Mark } from "./agents";
 import { errorText, localRequest, LocalError } from "./account";
 
@@ -23,10 +23,12 @@ const labels: Record<Diagnostic["status"], string> = {
 export function Connections({
   username,
   leave,
+  manage,
   select,
 }: {
   username?: string;
   leave?: () => void;
+  manage: () => void;
   select: (agent: Agent) => void;
 }) {
   const [status, setStatus] = useState<Diagnostic["status"]>();
@@ -47,26 +49,35 @@ export function Connections({
       wait(false);
     }
   }
+  const vendors: Record<Agent, string> = {
+    ChatGPT: "OpenAI · Codex CLI",
+    Claude: "Anthropic · Claude Code",
+    Gemini: "Google · Gemini",
+    Grok: "xAI",
+    DeepSeek: "DeepSeek",
+    Manus: "Manus AI",
+    Mistral: "Mistral AI",
+    Perplexity: "Perplexity AI",
+  };
   return (
     <div className="connections">
       <section className="card linksBox">
-        <h2>Conexões</h2>
+        <div className="row">
+          <h2>Conexões</h2>
+          <button type="button" className="manage" onClick={manage}>
+            Gerir contas <ChevronRight />
+          </button>
+        </div>
         <p>
           Escolha um agente para simular uma tarefa ou confira o login do Codex neste computador.
         </p>
-        {(["ChatGPT", "Claude", "Gemini"] as const).map((name) => (
+        {catalog.map((name) => (
           <article key={name}>
             <div className="identity">
               <Mark name={name} />
               <div>
                 <h3>{name}</h3>
-                <span>
-                  {name === "ChatGPT"
-                    ? "OpenAI · Codex CLI"
-                    : name === "Claude"
-                      ? "Anthropic · Claude Code"
-                      : "Google · Gemini"}
-                </span>
+                <span>{vendors[name]}</span>
               </div>
               <button type="button" aria-label={`Simular com ${name}`} onClick={() => select(name)}>
                 Simular <ChevronRight />
@@ -108,7 +119,7 @@ export function Connections({
             ) : (
               <span className="inactive">
                 <LockKeyhole />
-                Integração externa indisponível
+                {name === "Claude" ? "Verificação de login no Maestro" : "Somente simulação"}
               </span>
             )}
           </article>

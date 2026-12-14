@@ -1373,3 +1373,248 @@ dialog .primary,
     width: 100%;
   }
 }
+
+.maestro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(310px, 1fr);
+  gap: var(--gap);
+  align-items: start;
+}
+.maestroMain,
+.maestroSide {
+  display: grid;
+  gap: var(--gap);
+  min-width: 0;
+}
+.maestro section {
+  padding: var(--pad);
+  min-width: 0;
+}
+.maestro p {
+  margin: 8px 0 17px;
+  color: var(--text);
+  font-size: 13px;
+}
+.maestro p:last-child {
+  margin-bottom: 0;
+}
+.maestro p[role="status"] {
+  color: var(--green);
+}
+.maestro p[role="alert"] {
+  color: #cc5629;
+}
+.profileGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.profileGrid button,
+.addLink {
+  border: 1px solid var(--line);
+  min-height: 49px;
+  font-size: 13px;
+  justify-content: flex-start;
+  padding: 0 12px;
+  gap: 8px;
+}
+.profileGrid button[aria-pressed="true"],
+.addLink {
+  background: var(--hover);
+  color: var(--blue);
+  border-color: var(--blue);
+}
+.profileGrid button svg {
+  width: 17px;
+}
+.profileGrid button svg:nth-child(2) {
+  margin-left: auto;
+  width: 15px;
+}
+.recommend {
+  margin-top: 21px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.recommend h3 {
+  margin-bottom: 12px;
+  font-size: 15px;
+  font-weight: 650;
+}
+.recommend > div,
+.models label,
+.accountList article > div,
+.gate {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 43px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.maestro b {
+  font-weight: 600;
+}
+.recommend b {
+  min-width: 78px;
+}
+.recommend > div > span:not(.mark) {
+  color: var(--text);
+}
+.recommend small {
+  font-size: 11px;
+  background: var(--mint);
+  color: var(--green);
+  padding: 5px 9px;
+  border-radius: 8px;
+  margin-left: auto;
+}
+.maestro .mark {
+  width: 31px;
+  height: 31px;
+  border-radius: 9px;
+  flex: none;
+}
+.monogram {
+  background: #eff3fa;
+}
+.maestro select,
+.maestro input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 10px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+.models label {
+  margin: 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.models select {
+  width: 52%;
+  margin-left: auto;
+}
+.gate {
+  padding: 13px;
+  background: var(--hover);
+  border-radius: 12px;
+  margin: 16px 0;
+  color: var(--text);
+  line-height: 1.5;
+}
+.gate svg,
+.accountList button:not(.primary) {
+  color: var(--blue);
+}
+.accountList article {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.accountList article small {
+  font-size: 12px;
+  color: var(--text);
+  display: block;
+  margin: 3px 0 8px;
+}
+.accountList article button {
+  min-height: 36px;
+  font-size: 13px;
+}
+.accountList input,
+.accountList select {
+  margin-top: 6px;
+}
+.accountList form label {
+  display: block;
+  font-size: 13px;
+  font-weight: 550;
+  margin-bottom: 10px;
+}
+.loginHelp summary {
+  cursor: pointer;
+  color: var(--blue);
+  font-size: 13px;
+}
+.loginHelp code {
+  display: block;
+  padding: 8px;
+  overflow-wrap: anywhere;
+  background: var(--bg);
+  font-size: 12px;
+  border-radius: 8px;
+}
+.addLink {
+  justify-content: center;
+  width: 100%;
+  border: 1px dashed;
+  min-height: 42px;
+}
+@media (max-width: 1200px) {
+  .maestro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .maestroSide {
+    grid-area: 2 / 1;
+  }
+  .maestroMain {
+    display: contents;
+  }
+  .models {
+    grid-area: 3 / 1;
+  }
+}
+@media (max-width: 680px) {
+  .maestroDemo {
+    display: none;
+  }
+  .profileGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .profileGrid button {
+    padding: 0 9px;
+    font-size: 12px;
+  }
+  .recommend small {
+    display: none;
+  }
+  .recommend > div {
+    font-size: 12px;
+    gap: 7px;
+  }
+  .recommend b {
+    min-width: 65px;
+  }
+  .recommend > div:first-of-type b {
+    color: var(--blue);
+  }
+  .maestro select,
+  .maestro input {
+    font-size: 16px;
+  }
+  .models select {
+    font-size: 13px;
+    padding-inline: 5px;
+  }
+  .maestro .mark {
+    width: 28px;
+    height: 28px;
+  }
+  header:has(.maestroDemo) h1 {
+    font-size: 16px;
+    line-height: 1.2;
+    white-space: normal;
+  }
+}
+.manage {
+  color: var(--blue);
+  min-height: 38px;
+  gap: 2px;
+  font-size: 13px;
+}

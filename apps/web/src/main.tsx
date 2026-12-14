@@ -1,3 +1,4 @@
+import { Maestro } from "./maestro";
 import { Connections } from "./connections";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -38,7 +39,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { agent, providers, modes, type Agent, type Request } from "@arturo/contracts";
+import { agent, catalog, providers, modes, type Agent, type Request } from "@arturo/contracts";
 import { evaluate, percentage } from "@arturo/policies";
 import { Dialog, Toggle } from "@arturo/ui";
 import { Logo, Cards, profiles, Mark } from "./agents";
@@ -59,6 +60,7 @@ import "./style.css";
 const navigation = [
   ["Visão geral", LayoutGrid],
   ["Agentes", Bot],
+  ["Maestro", SlidersHorizontal],
   ["Equipes", Users],
   ["Projetos", FolderKanban],
   ["Histórico", History],
@@ -116,7 +118,8 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
   const file = useRef<HTMLInputElement>(null);
   const job = jobs[0];
   const selected = jobs.find((item) => item.id === lastSelected.id) ?? lastSelected;
-  const team = getTeam(mode, plan, manual);
+  const [maestro, setMaestro] = useState(local?.maestro);
+  const team = mode === "Automático" && maestro ? [maestro.provider] : getTeam(mode, plan, manual);
   const Icon = modeIcons[modes.indexOf(mode)];
   const running = !!job && !job.paused && job.progress < 100;
   const logout = async () => {
@@ -137,6 +140,7 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
       const state = await localRequest<Workspace>(path, body, username);
       if (rev !== revision.current) return false;
       setProjects(state.projects);
+      setMaestro(state.maestro);
       update(state.jobs);
       return true;
     } catch (e) {
@@ -161,6 +165,7 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
         if (!disposed && revision.current === rev) {
           update(state.jobs);
           setProjects(state.projects);
+          setMaestro(state.maestro);
         }
       } catch (err) {
         if (disposed || revision.current !== rev) return;
@@ -250,7 +255,7 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
     notify(true);
   }
   const active = indexAt(job?.progress ?? 0);
-  const agentName = agent.safeParse(modal);
+  const agentName = agent.extract(["ChatGPT", "Claude", "Gemini"]).safeParse(modal);
   const preferences = Object.entries(settings).map(([label, on]) => (
     <Toggle
       key={label}
@@ -475,8 +480,10 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
     </>
   );
   const views: Record<string, ReactNode> = {
+    Maestro: <Maestro username={username} leave={leave} apply={setMaestro} />,
     Agentes: (
       <Connections
+        manage={() => go("Maestro")}
         username={username}
         leave={leave}
         select={(name) => {
@@ -632,7 +639,7 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
           {navigation.map(([title, Glyph], i) => (
             <div key={title}>
               {i === 0 && <h4>Principal</h4>}
-              {i === 4 && <h4>Espaço de trabalho</h4>}
+              {i === 5 && <h4>Espaço de trabalho</h4>}
               <button
                 type="button"
                 className={page === title ? "active" : ""}
@@ -669,8 +676,12 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
           >
             <Menu />
           </button>
-          <h1>{page}</h1>
-          <button type="button" className="demo" onClick={() => open("Demonstração")}>
+          <h1>{page === "Maestro" ? "Configuração do Maestro" : page}</h1>
+          <button
+            type="button"
+            className={page === "Maestro" ? "demo maestroDemo" : "demo"}
+            onClick={() => open("Demonstração")}
+          >
             <FlaskConical />
             {username ? "IA simulada" : "Demonstração"}
           </button>
@@ -797,7 +808,7 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
                       {
                         [
                           "Distribui o trabalho por etapa",
-                          "Simula seleção do ChatGPT",
+                          maestro ? `Maestro · ${maestro.provider}` : "Simula seleção do ChatGPT",
                           "Escolha um único agente",
                           "Prioriza a maior cota ilustrativa",
                         ][i]
@@ -808,7 +819,7 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
               );
             })}
           {modal === "Escolher agente" &&
-            providers.map((a) => (
+            catalog.map((a) => (
               <Row
                 key={a}
                 action={() => {
@@ -834,7 +845,7 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
                 <label key={s}>
                   {s}
                   <select aria-label={s} name={s} defaultValue={plan[i]}>
-                    {providers.map((a) => (
+                    {catalog.map((a) => (
                       <option key={a}>{a}</option>
                     ))}
                   </select>
@@ -870,6 +881,11 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
                 <Clock3 />
                 {selected.progress}% · {selected.mode}
               </Row>
+              {selected.orchestration && (
+                <p>
+                  {selected.orchestration.profile} · {selected.orchestration.models.join(" → ")}
+                </p>
+              )}
               {selected.progress < 100 && (
                 <button
                   type="button"

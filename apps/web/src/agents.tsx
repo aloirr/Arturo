@@ -1,3 +1,8 @@
+import DeepSeek from "@lobehub/icons-static-svg/icons/deepseek-color.svg";
+import Grok from "@lobehub/icons-static-svg/icons/grok.svg";
+import Manus from "@lobehub/icons-static-svg/icons/manus.svg";
+import Perplexity from "@lobehub/icons-static-svg/icons/perplexity-color.svg";
+import Mistral from "@lobehub/icons-static-svg/icons/mistral-color.svg";
 import type { CSSProperties } from "react";
 import { ChevronRight } from "lucide-react";
 import claude from "@lobehub/icons-static-svg/icons/claude-color.svg";
@@ -48,13 +53,19 @@ export function Logo() {
   );
 }
 export function Mark({ name }: { name: Agent }) {
+  if (name !== "Claude" && name !== "Gemini" && name !== "ChatGPT")
+    return (
+      <span className="mark monogram" aria-hidden="true">
+        <img alt="" src={{ DeepSeek, Grok, Manus, Mistral, Perplexity }[name]} />
+      </span>
+    );
   return (
     <span className={`mark ${name}`}>
       <img src={profiles[name].icon} alt="" />
     </span>
   );
 }
-function Wave({ name }: { name: Agent }) {
+function Wave({ name }: { name: (typeof providers)[number] }) {
   const { paths: p, color } = profiles[name];
   const end = name === "Gemini" ? "#9554fc" : name === "ChatGPT" ? "#06c7aa" : "#ff8959";
   function curve(f: number) {
