@@ -11,3 +11,7 @@ O repositório público aloirr/Arturo recebe os lotes em revisão. A demonstraç
 A série T-0008 a T-0011 acrescenta conta local, banco embarcado e retomada de simulações. O teste de reinício usa um diretório temporário. A suíte inclui recusa de acesso entre contas, rotação e vencimento de sessão, custo, reenvio e navegação móvel. A simulação do hook de pré-envio recusou uma referência para main. O relatório por SHA acompanha os rascunhos.
 
 Revisões independentes de testes, redundâncias, UX, marca e engenharia permanecem pendentes. A aprovação do proprietário para marca e governança também está pendente. Nenhuma integração de IA foi habilitada. Para reverter sem apagar dados, seguir o ADR 0002.
+
+## v0.4.0 · Conexões e entrega visual
+
+RF-07 e RN-UI-02 contam com galeria de dados sintéticos, validação dos arquivos, PDF e procedimento de conferência pública independente da conversa. RF-08 e RF-09 têm provas em connections.test.ts e local.spec.ts. O diagnóstico fica desativado por padrão. Alterações de tema foram estabilizadas nas capturas. Uma instalação automática foi interrompida devido à seleção do cache. A validação continuou offline com o cache original do projeto. As revisões independentes e o aceite de marca continuam pendentes.

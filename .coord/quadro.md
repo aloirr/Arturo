@@ -22,3 +22,6 @@ Os quatro lotes estão em revisão. Os critérios RF-04 a RF-06, RN-SEG-01 e RN-
 T-0012 · gerente-projetos · RF-07 e RN-UI-02. Galeria pública com imagens de teste legíveis fora da conversa, links diretos e protocolo de validação em docs/telas.
 
 T-0013 a T-0016 · Contrato de diagnóstico, painel, testes e documentação. Critérios em .coord/tarefas/T-0012.md.
+
+## Maestro
+T-0017 a T-0020 · Perfis de orquestração, escolha de IA principal e modelos. Critérios em .coord/tarefas/T-0017.md.

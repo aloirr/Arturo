@@ -1,4 +1,4 @@
-# Arturo · 0.3.0
+# Arturo · 0.4.0
 
 [Ver todas as telas no GitHub, inclusive no celular](docs/telas/README.md)
 
@@ -9,7 +9,7 @@ Central pessoal de agentes em português. A versão local salva contas, projetos
 Enquanto a versão estiver em revisão, use o branch completo da série. Com Node 24 e pnpm 11.25, execute os comandos abaixo. Se baixou o ZIP, entre na pasta extraída e comece em `pnpm install`.
 
 ```sh
-git clone --branch agente/T-0011-gerente-projetos https://github.com/aloirr/Arturo.git
+git clone --branch agente/T-0016-gerente-projetos https://github.com/aloirr/Arturo.git
 cd Arturo
 git config core.hooksPath .githooks
 pnpm install --frozen-lockfile
@@ -23,6 +23,10 @@ pnpm local
 5. Para encerrar o servidor, use Ctrl+C. Para voltar, rode `pnpm local` com o mesmo diretório de dados.
 
 O servidor usa PostgreSQL embarcado via PGlite. Por padrão os dados ficam em `~/.local/share/arturo/postgres`. Não há criptografia do banco em repouso. Mantenha a pasta privada, fora do repositório, e não exponha o serviço à rede. Veja [segurança, limites e cópia de segurança](docs/decisoes/0002-local.md).
+
+## Conexões
+
+Em **Agentes**, veja o estado de cada integração. Consulte o [guia de diagnóstico do Codex](docs/decisoes/0003-conexoes.md) para habilitar a verificação opcional no computador pessoal. Todos os prompts continuam locais.
 
 ## Experimentar sem conta
 

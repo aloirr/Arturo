@@ -1,8 +1,10 @@
-# Arturo em telas
+# Arturo em telas · 0.4.0
+
+[Ver as sete telas em um único PDF](arturo.pdf)
 
 Abra qualquer imagem para ampliar. No iPhone, se a prévia da conversa não carregar, abra esta galeria no Safari. Cada título também leva ao arquivo no GitHub, onde é possível baixar a imagem. A galeria é pública e usa dados fictícios de teste. Os agentes e as cotas são simulações.
 
-[Celular](celular.png) · [Painel](painel.png) · [Acesso no celular](login-celular.png) · [Acesso no computador](login.png) · [Modo escuro](escuro.png)
+[Celular](celular.png) · [Painel](painel.png) · [Conexões](conexoes.png) · [Conexões no celular](conexoes-celular.png) · [Acesso no celular](login-celular.png) · [Acesso no computador](login.png) · [Modo escuro](escuro.png)
 
 ## [Visão geral no celular](celular.png)
 
@@ -11,6 +13,14 @@ Abra qualquer imagem para ampliar. No iPhone, se a prévia da conversa não carr
 ## [Painel pessoal](painel.png)
 
 ![Simulação pausada em um projeto de exemplo](painel.png)
+
+## [Conexões no celular](conexoes-celular.png)
+
+<img src="conexoes-celular.png" alt="Verificação opcional do login do Codex e bloqueio de gastos" width="390">
+
+## [Conexões no computador](conexoes.png)
+
+![Agentes e proteção de custos no tema escuro](conexoes.png)
 
 ## [Acesso no celular](login-celular.png)
 
@@ -28,4 +38,6 @@ Abra qualquer imagem para ampliar. No iPhone, se a prévia da conversa não carr
 
 Em cada entrega visual, rode `pnpm check`, confira as capturas fictícias do Playwright em `test-results` e atualize apenas os arquivos correspondentes em `docs/telas`. Não publique capturas recebidas pelo chat, dados de contas reais ou a pasta inteira de resultados. Registre as telas no lote de documentação.
 
-Após enviar o branch, confirme a leitura dos PNGs no GitHub e compare com os arquivos locais. Na resposta inclua links HTTPS para esta galeria e para as principais telas pelo SHA completo da versão. Evite depender da prévia do chat, de caminhos locais ou de links temporários. Preserve a versão anterior pelo histórico.
+Depois de atualizar o índice e as imagens, execute novamente `pnpm exec playwright test galeria.spec.ts`. Ele verifica o inventário e a decodificação das imagens e produz uma página por tela. Copie `test-results/arturo.pdf` para `docs/telas/arturo.pdf` antes da validação final.
+
+Após enviar o branch, confirme a leitura do PDF e dos PNGs no GitHub e compare com os arquivos locais. Na resposta inclua links HTTPS para esta galeria e para as principais telas pelo SHA completo da versão. Evite depender da prévia do chat, de caminhos locais ou de links temporários. Preserve a versão anterior pelo histórico.
