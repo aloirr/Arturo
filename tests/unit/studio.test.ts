@@ -31,6 +31,7 @@ test("RN-CUSTO-009 a rota local não admite API, URL, chave ou comando", () => {
     { key: "teste" },
     { command: "exec" },
     { mode: "outra" },
+    { schedule: "0000-01-01T00:00:00.000Z" },
   ])
     expect(eligibleLocal({ ...work, ...patch }, true)).toBe(false);
 });
@@ -158,6 +159,36 @@ test("RF-13 a RF-16 caderno, agendamento, aprovação, retomada e isolamento de 
     await control("resume", next.id);
     await until("done");
     expect((await read()).runs[1].phase).toBe("cancelled");
+    const before = prompts.length;
+    const due = {
+      ...next,
+      id: crypto.randomUUID(),
+      schedule: new Date(Date.now() + 1500).toISOString(),
+    };
+    expect((await call({ action: "create", work: due })).statusCode).toBe(200);
+    await delay(200);
+    expect(prompts).toHaveLength(before);
+    await restart();
+    const finished = await until("done");
+    expect(finished.id).toBe(due.id);
+    expect(Date.now()).toBeGreaterThanOrEqual(Date.parse(due.schedule));
+    expect(prompts).toHaveLength(before + 1);
+    const subset = (await call({ ...list, watch: [due.id] })).json<Studio>();
+    expect(subset.runs).toHaveLength(1);
+    expect(subset.runs[0].id).toBe(due.id);
+    const ids = Array.from({ length: 33 }, () => crypto.randomUUID());
+    for (const slot of ids.slice(0, 32)) {
+      expect((await call({ action: "create", work: { ...future, id: slot } })).statusCode).toBe(
+        200,
+      );
+    }
+    const extra = { action: "create", work: { ...future, id: ids[32] } };
+    expect((await call(extra)).statusCode).toBe(409);
+    expect((await control("pause", ids[0])).statusCode).toBe(200);
+    expect((await call(extra)).statusCode).toBe(200);
+    expect((await control("resume", ids[0])).statusCode).toBe(409);
+    await control("cancel", ids[1]);
+    expect((await control("resume", ids[0])).statusCode).toBe(200);
   } finally {
     await app.close();
     await rm(dir, { recursive: true, force: true });

@@ -1,11 +1,12 @@
 import { test, expect } from "@playwright/test";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { makeApp } from "../../apps/api/src/app";
 import { personal } from "../../apps/api/src/personal";
 import { localEngine, type Engine } from "../../apps/api/src/local";
 
+test.use({ locale: "pt-BR" });
 test("RF-17 salva o caderno, revisa o resultado, exporta e recupera o histórico", async ({
   page,
 }) => {
@@ -47,6 +48,10 @@ test("RF-17 salva o caderno, revisa o resultado, exporta e recupera o histórico
     await page.getByLabel("Usuário").fill(username);
     await page.getByLabel("Senha", { exact: true }).fill(password);
     await click("Entrar");
+    await click("Selecionar projeto");
+    await click("Novo projeto");
+    await page.getByLabel("Nome do projeto").fill("Exercícios");
+    await click("Criar projeto");
     await click("Estúdio local");
     const notebook = page.getByLabel("Caderno do Maestro", { exact: true });
     await notebook.fill("Conferir os cálculos em português e incluir um exemplo curto.");
@@ -80,6 +85,17 @@ test("RF-17 salva o caderno, revisa o resultado, exporta e recupera o histórico
     const dl = page.waitForEvent("download");
     await click("Exportar contexto");
     expect((await dl).suggestedFilename()).toMatch(/^arturo-.*\.txt$/);
+    const exported = await readFile(await (await dl).path(), "utf8");
+    expect(exported).toContain("Arturo · Exercícios");
+    expect(exported).toContain("Conferir os cálculos");
+    expect(exported).toContain("21");
+    expect(exported).not.toContain("Meu projeto");
+    await page.locator(".runRow").first().click();
+    await expect(page.locator(".result h2")).toBeFocused();
+    page.once("dialog", (d) => d.dismiss());
+    await page.getByLabel("Projeto do Estúdio").selectOption("Meu projeto");
+    await expect(page.getByLabel("Projeto do Estúdio")).toHaveValue("Exercícios");
+    await expect(page.getByLabel("Pedido local")).toHaveValue(/três exercícios/);
     await page.setViewportSize({ width: 1366, height: 900 });
     await page.reload();
     await click("Estúdio local");
