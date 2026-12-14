@@ -23,18 +23,41 @@ async function applied(tx: Transaction) {
   return rows.length;
 }
 
-// Verificar o papel efetivo após SET ROLE evita servir dados se a RLS sair de operação.
+// Expressão das migrações tal como pg_get_expr a descreve no PostgreSQL e no PGlite.
+const ownerFilter =
+  "(owner_id = (NULLIF(current_setting('arturo.owner'::text, true), ''::text))::uuid)";
+
+// Outra política permissiva pode ampliar o conjunto de linhas visíveis. Exigir uma só por tabela.
 const memberCheck = `SELECT 1 FROM pg_roles
   WHERE rolname = current_user AND NOT (rolsuper OR rolbypassrls OR rolcanlogin OR rolcreaterole OR rolcreatedb)
     AND NOT EXISTS (
-      SELECT 1 FROM unnest(ARRAY['projects','tasks','linked_accounts','maestro','notebooks','runs']) AS t(tab)
-      WHERE NOT row_security_active(tab) OR NOT has_table_privilege(tab, 'SELECT')
-        OR NOT EXISTS (SELECT FROM pg_policy WHERE polrelid = tab::regclass)
+      SELECT 1 FROM (VALUES
+        ('projects', 'project_isolation', false, false),
+        ('tasks', 'task_isolation', true, false),
+        ('linked_accounts', 'links_owner', false, true),
+        ('maestro', 'maestro_owner', true, true),
+        ('notebooks', 'notebook_owner', true, false),
+        ('runs', 'run_owner', true, false)
+      ) AS t(tab, policy, needs_update, needs_delete)
+      WHERE NOT row_security_active(tab)
+        OR NOT has_table_privilege(tab, 'SELECT')
+        OR NOT has_table_privilege(tab, 'INSERT')
+        OR (needs_update AND NOT has_table_privilege(tab, 'UPDATE'))
+        OR (needs_delete AND NOT has_table_privilege(tab, 'DELETE'))
+        OR NOT (
+          SELECT count(*) = 1 AND count(*) FILTER (
+            WHERE polname = t.policy AND polcmd = '*' AND polpermissive
+              AND polroles = ARRAY[0::oid]
+              AND pg_get_expr(polqual, polrelid) = $1
+              AND (polwithcheck IS NULL OR pg_get_expr(polwithcheck, polrelid) = $1)
+          ) = 1
+          FROM pg_policy WHERE polrelid = tab::regclass
+        )
     )`;
 
 async function asMember(tx: Transaction) {
   await tx.exec("SET LOCAL ROLE arturo_member");
-  if (!(await tx.query(memberCheck)).rows.length)
+  if (!(await tx.query(memberCheck, [ownerFilter])).rows.length)
     throw Error("Verifique o papel e as políticas de isolamento.");
 }
 

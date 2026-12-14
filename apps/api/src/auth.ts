@@ -9,6 +9,19 @@ const derive = (password: string, salt: string) =>
   });
 export const digest = (token: string) => createHash("sha256").update(token).digest("hex");
 type User = { id: string; username: string };
+
+// A janela é limitada por processo. No serviço uma conta não esgota a cota das demais.
+export function attemptLimit(service: boolean) {
+  const recent: { username: string; time: number }[] = [];
+  return (username: string, now = Date.now()) => {
+    while (recent.length && recent[0].time <= now - 60000) recent.shift();
+    if (recent.length >= (service ? 60 : 10)) return false;
+    if (service && recent.filter((entry) => entry.username === username).length >= 10) return false;
+    recent.push({ username, time: now });
+    return true;
+  };
+}
+
 export async function authenticate(
   db: Database,
   username: string,

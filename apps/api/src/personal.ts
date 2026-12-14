@@ -16,7 +16,7 @@ import {
   taskId,
 } from "@arturo/contracts";
 import { evaluate } from "@arturo/policies";
-import { authenticate, digest, issue, session } from "./auth";
+import { attemptLimit, authenticate, digest, issue, session } from "./auth";
 import { database, restrict, setPaused, snapshot, assertReady, migrationHead } from "./database";
 import { accessPolicy } from "./origin";
 
@@ -98,19 +98,16 @@ export async function personal(
           .replace("<html ", `<html ${access.html} `),
       );
   });
-  const attempts: number[] = [];
+  const allowAttempt = attemptLimit(service);
   for (const action of ["register", "login"]) {
     app.post(`/v1/${action}`, async (req, res) => {
       if (secure && action === "register")
         return res.code(403).send({ message: "O cadastro pelo site está desativado." });
       const parsed = credentials.safeParse(req.body);
       if (!parsed.success) return res.code(400).send(invalid);
-      const now = Date.now();
-      while (attempts.length && attempts[0] <= now - 60000) attempts.shift();
-      if (attempts.length >= 10)
-        return res.code(429).send({ message: "Aguarde um minuto antes de tentar novamente." });
-      attempts.push(now);
       const { username, password } = parsed.data;
+      if (!allowAttempt(username))
+        return res.code(429).send({ message: "Aguarde um minuto antes de tentar novamente." });
       const account = await authenticate(db, username, password, action === "register");
       if (!account)
         return res.code(401).send({
