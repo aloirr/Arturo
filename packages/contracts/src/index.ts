@@ -10,3 +10,36 @@ export const request = z.strictObject({
   route: z.enum(["simulator", "subscription", "paid", "unknown"]),
 });
 export type Request = z.infer<typeof request>;
+
+export const credentials = z.strictObject({
+  username: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9][a-z0-9_.-]{2,31}$/),
+  password: z
+    .string()
+    .min(12)
+    .max(128)
+    .regex(/\p{L}/u)
+    .regex(/[^\p{L}\p{N}\s]/u),
+});
+export const projectName = z
+  .string()
+  .trim()
+  .min(1)
+  .max(48)
+  .regex(/^[^\p{Cc}]+$/u);
+export const newProject = z.strictObject({ name: projectName });
+export const taskId = z.uuid();
+export const newTask = request.extend({
+  id: taskId,
+  project: projectName,
+  attachment: z.string().max(255).optional(),
+});
+export type Task = Omit<z.infer<typeof newTask>, "route"> & {
+  progress: number;
+  paused: boolean;
+  createdAt?: string;
+};
+export type Workspace = { username: string; projects: string[]; jobs: Task[] };
