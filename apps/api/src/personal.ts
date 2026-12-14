@@ -1,3 +1,4 @@
+import { studio, type Station } from "./studio";
 import { maestro } from "./maestro";
 import type { AccountProbe } from "./connections";
 import type { Probe } from "./connections";
@@ -27,6 +28,7 @@ export async function personal(
   directory?: string,
   probe?: Probe,
   profiles?: AccountProbe,
+  station?: Station,
 ) {
   const db = await database(directory);
   app.addHook("onClose", async () => {
@@ -122,6 +124,7 @@ export async function personal(
     }
   });
   await maestro(app, db, key, probe, profiles);
+  await studio(app, db, key, station);
   async function workspace(req: FastifyRequest, res: FastifyReply) {
     const user = await session(db, token(req));
     if (
