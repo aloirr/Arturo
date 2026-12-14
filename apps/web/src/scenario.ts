@@ -1,14 +1,5 @@
-import { providers, modes, type Agent, type Request } from "@arturo/contracts";
-export type Job = {
-  id: string;
-  prompt: string;
-  project: string;
-  progress: number;
-  paused: boolean;
-  agents: Agent[];
-  mode: Request["mode"];
-  attachment?: string;
-};
+import { providers, modes, type Agent, type Task, type Request } from "@arturo/contracts";
+export type Job = Task;
 export const projects = ["Gestão financeira", "Loja virtual", "Portal do cliente"];
 export const example: Job = {
   id: "demo",

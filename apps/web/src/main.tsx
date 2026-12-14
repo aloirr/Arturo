@@ -51,6 +51,8 @@ import {
   example,
   type Job,
 } from "./scenario";
+import { Account, localRequest, LocalError, errorText } from "./account";
+import type { Workspace } from "@arturo/contracts";
 import "./style.css";
 
 const navigation = [
@@ -76,7 +78,14 @@ function Row({ children, action }: { children: ReactNode; action?: () => void })
     <div className="row item">{children}</div>
   );
 }
-function App() {
+function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
+  const [busy, wait] = useState(false);
+  const [failure, report] = useState("");
+  const revision = useRef(0);
+  const pending = useRef(false);
+  const requestId = useRef({ input: "", id: "" });
+  const initials = local?.username.slice(0, 2).toUpperCase() ?? "DE";
+  const username = local?.username;
   const [page, navigate] = useState<string>(overview);
   const [drawer, show] = useState(false);
   useEffect(() => {
@@ -92,20 +101,82 @@ function App() {
   const [manual, select] = useState<Agent>("Claude");
   const [plan, assign] = useState<Agent[]>([...providers]);
   const [settings, setSettings] = useState(defaults);
-  const [projects, setProjects] = useState(initialProjects);
-  const [project, setProject] = useState(initialProjects[0]);
+  const [projects, setProjects] = useState(local?.projects ?? initialProjects);
+  const [project, setProject] = useState(
+    local?.jobs[0]?.project ?? local?.projects[0] ?? initialProjects[0],
+  );
   const [prompt, write] = useState("");
   const [attachment, attach] = useState("");
-  const [jobs, update] = useState<Job[]>([example]);
-  const [selected, choose] = useState<Job>(example);
+  const [jobs, update] = useState<Job[]>(local?.jobs ?? [example]);
+  const [lastSelected, choose] = useState<Job>(example);
   const [error, warn] = useState("");
   const [unread, notify] = useState(true);
   const entry = useRef<HTMLTextAreaElement>(null);
   const file = useRef<HTMLInputElement>(null);
-  const [job] = jobs;
+  const job = jobs[0];
+  const selected = jobs.find((item) => item.id === lastSelected.id) ?? lastSelected;
   const team = getTeam(mode, plan, manual);
   const Icon = modeIcons[modes.indexOf(mode)];
-  const running = !job.paused && job.progress < 100;
+  const running = !!job && !job.paused && job.progress < 100;
+  const logout = async () => {
+    try {
+      await localRequest("logout", {});
+      leave?.();
+    } catch (err) {
+      report(errorText(err));
+    }
+  };
+  async function save(path: string, body: object) {
+    if (pending.current) return false;
+    pending.current = true;
+    wait(true);
+    report("");
+    const rev = ++revision.current;
+    try {
+      const state = await localRequest<Workspace>(path, body, username);
+      if (rev !== revision.current) return false;
+      setProjects(state.projects);
+      update(state.jobs);
+      return true;
+    } catch (e) {
+      if (e instanceof LocalError && e.status === 401) leave?.();
+      else report(errorText(e));
+      return false;
+    } finally {
+      wait(false);
+      pending.current = false;
+    }
+  }
+  useEffect(() => {
+    if (!username) return;
+    let disposed = false,
+      fetching = false;
+    async function refresh() {
+      if (pending.current || fetching) return;
+      const rev = revision.current;
+      fetching = true;
+      try {
+        const state = await localRequest<Workspace>("workspace", undefined, username);
+        if (!disposed && revision.current === rev) {
+          update(state.jobs);
+          setProjects(state.projects);
+        }
+      } catch (err) {
+        if (disposed || revision.current !== rev) return;
+        if (err instanceof LocalError && err.status === 401) leave?.();
+        else report(errorText(err));
+      } finally {
+        fetching = false;
+      }
+    }
+    const interval = setInterval(refresh, running ? 1000 : 30000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      disposed = true;
+      clearInterval(interval);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [running, username, leave]);
   const close = () => open("");
   const go = (name: string) => {
     navigate(name);
@@ -125,7 +196,7 @@ function App() {
     update(([first, ...rest]) => [{ ...first, ...changes }, ...rest]);
   }
   useEffect(() => {
-    if (!running) return;
+    if (!running || username) return;
     const timer = window.setInterval(
       () =>
         update(([first, ...rest]) => [
@@ -135,8 +206,8 @@ function App() {
       800,
     );
     return () => window.clearInterval(timer);
-  }, [running]);
-  function run() {
+  }, [running, username]);
+  async function run() {
     if (!prompt.trim()) {
       warn("Escreva uma tarefa antes de executar.");
       entry.current?.focus();
@@ -151,25 +222,33 @@ function App() {
       warn("Revise o pedido e a seleção de agentes.");
       return;
     }
-    update([
-      {
-        id: String(Date.now()),
-        prompt: prompt.trim(),
-        attachment,
-        project,
-        agents: result.plan,
-        progress: 0,
-        paused: false,
-        mode,
-      },
-      ...jobs,
-    ]);
+    if (username) {
+      const input = { prompt, project, mode, agents: result.plan, attachment, route: "simulator" };
+      const key = JSON.stringify(input);
+      if (requestId.current.input !== key)
+        requestId.current = { input: key, id: crypto.randomUUID() };
+      if (!(await save("tasks", { ...input, id: requestId.current.id }))) return;
+      requestId.current = { input: "", id: "" };
+    } else
+      update([
+        {
+          id: String(Date.now()),
+          prompt: prompt.trim(),
+          attachment,
+          project,
+          agents: result.plan,
+          progress: 0,
+          paused: false,
+          mode,
+        },
+        ...jobs,
+      ]);
     write("");
     warn("");
     attach("");
     notify(true);
   }
-  const active = indexAt(job.progress);
+  const active = indexAt(job?.progress ?? 0);
   const agentName = agent.safeParse(modal);
   const preferences = Object.entries(settings).map(([label, on]) => (
     <Toggle
@@ -184,6 +263,7 @@ function App() {
     open("Detalhes da tarefa");
   }
   function history(list: Job[]) {
+    if (!list.length) return <p>Nenhuma tarefa registrada.</p>;
     return list.map((j) => (
       <Row key={j.id} action={() => detail(j)}>
         <Code2 />
@@ -191,6 +271,13 @@ function App() {
           <b>{j.prompt}</b>
           <small>
             {j.project} · {j.progress}%
+            {j.createdAt &&
+              " · " +
+                new Date(j.createdAt).toLocaleString("pt-BR", {
+                  timeZone: "America/Manaus",
+                  dateStyle: "short",
+                  timeStyle: "short",
+                })}
           </small>
         </div>
       </Row>
@@ -253,6 +340,7 @@ function App() {
               </button>
             </div>
             <textarea
+              disabled={busy}
               aria-label="Descrição da tarefa"
               ref={entry}
               value={prompt}
@@ -297,7 +385,7 @@ function App() {
                 {mode === "Manual" ? manual : mode}
                 <ChevronDown size={15} />
               </button>
-              <button type="button" className="primary ml-auto" onClick={run}>
+              <button type="button" className="primary ml-auto" disabled={busy} onClick={run}>
                 Executar
                 <ArrowUpRight />
               </button>
@@ -313,58 +401,72 @@ function App() {
                 Ver histórico <ChevronRight />
               </button>
             </div>
-            <div className="row task">
-              <span className="tile">
-                <Code2 />
-              </span>
-              <div className="taskname">
-                <button type="button" onClick={() => detail(job)}>
-                  {job.prompt}
-                </button>
-                <small>{job.project}</small>
-              </div>
-              <span className={`badge ${job.progress === 100 ? "done" : ""}`}>
-                <i />
-                {job.progress === 100 ? "Concluída" : job.paused ? "Em pausa" : "Em execução"}
-              </span>
-              {job.progress < 100 && (
-                <button
-                  type="button"
-                  className="icon"
-                  aria-label={running ? "Pausar" : "Continuar"}
-                  onClick={() => {
-                    modify({ paused: !job.paused });
-                    warn("");
-                  }}
-                >
-                  {running ? <Pause /> : <Play />}
-                </button>
-              )}
-            </div>
-            <div className="row meter">
-              <progress value={job.progress} max="100" aria-label="Avanço da tarefa" />
-              <b>{job.progress}%</b>
-            </div>
-            <ul>
-              {stages.map((s, i) => (
-                <li
-                  className={
-                    job.progress === 100 || i < active ? "finished" : active === i ? "current" : ""
-                  }
-                  key={s}
-                >
-                  {job.progress === 100 || i < active ? (
-                    <CircleCheck />
-                  ) : active === i ? (
-                    <span className="pulse" />
-                  ) : (
-                    <Circle />
+            {!job ? (
+              <p>
+                Escolha um projeto e execute a primeira simulação para acompanhar as etapas aqui.
+              </p>
+            ) : (
+              <>
+                <div className="row task">
+                  <span className="tile">
+                    <Code2 />
+                  </span>
+                  <div className="taskname">
+                    <button type="button" onClick={() => detail(job)}>
+                      {job.prompt}
+                    </button>
+                    <small>{job.project}</small>
+                  </div>
+                  <span className={`badge ${job.progress === 100 ? "done" : ""}`}>
+                    <i />
+                    {job.progress === 100 ? "Concluída" : job.paused ? "Em pausa" : "Em execução"}
+                  </span>
+                  {job.progress < 100 && (
+                    <button
+                      type="button"
+                      className="icon"
+                      aria-label={running ? "Pausar" : "Continuar"}
+                      onClick={() => {
+                        if (username)
+                          void save(`tasks/${job.id}/${job.paused ? "resume" : "pause"}`, {});
+                        else modify({ paused: !job.paused });
+                        warn("");
+                      }}
+                    >
+                      {running ? <Pause /> : <Play />}
+                    </button>
                   )}
-                  {labelAt(job, i)}
-                  <span>{job.agents[i] ?? job.agents[0]}</span>
-                </li>
-              ))}
-            </ul>
+                </div>
+                <div className="row meter">
+                  <progress value={job.progress} max="100" aria-label="Avanço da tarefa" />
+                  <b>{job.progress}%</b>
+                </div>
+                <ul>
+                  {stages.map((s, i) => (
+                    <li
+                      className={
+                        job.progress === 100 || i < active
+                          ? "finished"
+                          : active === i
+                            ? "current"
+                            : ""
+                      }
+                      key={s}
+                    >
+                      {job.progress === 100 || i < active ? (
+                        <CircleCheck />
+                      ) : active === i ? (
+                        <span className="pulse" />
+                      ) : (
+                        <Circle />
+                      )}
+                      {labelAt(job, i)}
+                      <span>{job.agents[i] ?? job.agents[0]}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </section>
         </div>
         {flow}
@@ -416,7 +518,7 @@ function App() {
     ),
     Arquivos: (
       <section className="card pad">
-        <h2>Anexos da sessão</h2>
+        <h2>Anexos das tarefas</h2>
         <p>A demonstração usa somente o nome do arquivo.</p>
         {jobs.some((j) => j.attachment) ? (
           jobs
@@ -483,14 +585,24 @@ function App() {
     ),
     "Minha conta": (
       <section className="card pad">
-        <h2>Perfil de demonstração</h2>
+        <h2>{username ? "Minha conta local" : "Perfil de demonstração"}</h2>
         <Row>
-          <span className="avatar">DE</span>
+          <span className="avatar">{initials}</span>
           <div>
-            Demonstração<small>Espaço pessoal · Proprietário</small>
+            {username ?? "Demonstração"}
+            <small>Espaço pessoal</small>
           </div>
         </Row>
-        <p>Não há sessão real ou credenciais neste protótipo.</p>
+        {username ? (
+          <>
+            <p>Projetos e histórico ficam neste computador. As tarefas usam apenas o simulador.</p>
+            <button type="button" className="choice" onClick={logout}>
+              Sair da conta
+            </button>
+          </>
+        ) : (
+          <p>Não há sessão real ou credenciais neste protótipo.</p>
+        )}
       </section>
     ),
   };
@@ -532,9 +644,10 @@ function App() {
             Configurações
           </button>
           <button type="button" className="user" onClick={() => go("Minha conta")}>
-            <span className="avatar">DE</span>
+            <span className="avatar">{initials}</span>
             <div>
-              Demonstração<small>Minha conta</small>
+              {username ?? "Demonstração"}
+              <small>Minha conta</small>
             </div>
             <ChevronsUpDown className="ml-auto" />
           </button>
@@ -553,7 +666,7 @@ function App() {
           <h1>{page}</h1>
           <button type="button" className="demo" onClick={() => open("Demonstração")}>
             <FlaskConical />
-            Demonstração
+            {username ? "IA simulada" : "Demonstração"}
           </button>
           <button type="button" className="safe ml-auto" onClick={() => open("Controle de custos")}>
             <ShieldCheck />
@@ -582,10 +695,18 @@ function App() {
             </button>
           </div>
         </header>
-        <div className="content">{page === overview ? dashboard : views[page]}</div>
+        <div className="content">
+          {failure && !modal && (
+            <div className="sessionError" role="alert">
+              {failure}
+            </div>
+          )}
+          {page === overview ? dashboard : views[page]}
+        </div>
       </main>
       {modal && (
         <Dialog title={modal} close={close}>
+          {failure && <div role="alert">{failure}</div>}
           {agentName.success && (
             <>
               <Row>
@@ -631,11 +752,13 @@ function App() {
           )}
           {modal === "Novo projeto" && (
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
                 const name = String(new FormData(e.currentTarget).get("name")).trim();
                 if (name) {
-                  setProjects([...new Set([...projects, name])]);
+                  if (username) {
+                    if (!(await save("projects", { name }))) return;
+                  } else setProjects([...new Set([...projects, name])]);
                   setProject(name);
                   close();
                 }
@@ -716,7 +839,8 @@ function App() {
               </button>
             </form>
           )}
-          {modal === "Notificações" && (
+          {modal === "Notificações" && !job && <p>Sem novidades.</p>}
+          {modal === "Notificações" && job && (
             <Row action={() => detail(job)}>
               <Bell />
               <div>
@@ -745,11 +869,15 @@ function App() {
                   type="button"
                   className="primary"
                   disabled={running && selected.id !== job.id}
-                  onClick={() => {
-                    update([
-                      { ...selected, paused: false },
-                      ...jobs.filter((j) => j.id !== selected.id),
-                    ]);
+                  onClick={async () => {
+                    if (username) {
+                      if (!(await save(`tasks/${selected.id}/resume`, {}))) return;
+                      setProject(selected.project);
+                    } else
+                      update([
+                        { ...selected, paused: false },
+                        ...jobs.filter((j) => j.id !== selected.id),
+                      ]);
                     go(overview);
                   }}
                 >
@@ -771,8 +899,11 @@ function App() {
           )}
           {modal === "Demonstração" && (
             <p>
-              {appName} simula agentes, cotas, andamento e regras. As tarefas ficam apenas nesta aba
-              e são descartadas ao recarregar. Nenhum pedido é enviado a um fornecedor.
+              {appName} simula agentes, cotas, andamento e regras.{" "}
+              {username
+                ? "Seus projetos e tarefas ficam salvos neste computador."
+                : "As tarefas ficam apenas nesta aba e são descartadas ao recarregar."}{" "}
+              Nenhum pedido é enviado a um fornecedor.
             </p>
           )}
         </Dialog>
@@ -781,4 +912,11 @@ function App() {
   );
 }
 const root = document.getElementById("root");
-if (root) createRoot(root).render(<App />);
+if (root)
+  createRoot(root).render(
+    document.documentElement.dataset.arturo === "local" ? (
+      <Account>{(data, leave) => <App key={data.username} local={data} leave={leave} />}</Account>
+    ) : (
+      <App />
+    ),
+  );
