@@ -1,0 +1,31 @@
+{
+  "name": "arturo",
+  "private": true,
+  "type": "module",
+  "version": "0.2.0",
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "dev": "vite apps/web --port 3400",
+    "api": "tsx apps/api/src/server.ts",
+    "lint": "biome lint apps packages tests scripts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run tests/unit",
+    "build": "vite build apps/web && node scripts/avisos.mjs",
+    "e2e": "playwright test",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm e2e && node scripts/coord.mjs verificar"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.3.0",
+    "@playwright/test": "^1.57.0",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "tsx": "^4.21.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.0",
+    "vite-plugin-singlefile": "^2.3.0",
+    "vitest": "^4.0.0",
+    "@tailwindcss/vite": "^4.1",
+    "tailwindcss": "^4.1"
+  }
+}

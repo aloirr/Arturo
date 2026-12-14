@@ -1,0 +1,9 @@
+{
+  "name": "@arturo/policies",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@arturo/contracts": "workspace:*"
+  }
+}
