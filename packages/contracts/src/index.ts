@@ -132,10 +132,17 @@ export const localWork = z.strictObject({
   mode: z.enum(["direct", "team"]),
   memory: z.boolean(),
   approval: z.boolean(),
-  schedule: z.iso.datetime().nullable(),
+  schedule: z.iso
+    .datetime()
+    .refine((value) => !value.startsWith("0000-") && Number.isFinite(Date.parse(value)))
+    .nullable(),
 });
 export const studioAction = z.discriminatedUnion("action", [
-  z.strictObject({ action: z.literal("read"), project: projectName }),
+  z.strictObject({
+    action: z.literal("read"),
+    project: projectName,
+    watch: z.array(taskId).min(1).max(32).optional(),
+  }),
   z.strictObject({
     action: z.literal("note"),
     project: projectName,

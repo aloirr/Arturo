@@ -31,7 +31,8 @@ if __name__ == "__main__":
         urllib.request.urlretrieve(MODEL, partial)
         verify(partial)
         partial.rename(target)
-    verify(target)
+    else:
+        verify(target)
     venv.create(ROOT / "venv", with_pip=True)
     subprocess.run([ROOT / "venv/bin/python", "-m", "pip", "install", "--only-binary=:all:",
                     WHEEL, "numpy==2.5.5", "typing_extensions==4.16.0", "diskcache==5.6.3",

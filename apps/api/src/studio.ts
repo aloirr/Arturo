@@ -19,6 +19,13 @@ async function persist(tx: Transaction, run: Run) {
 async function find(tx: Transaction, id: string) {
   return (await tx.query<RecordRow>("SELECT payload FROM runs WHERE id=$1", [id])).rows[0]?.payload;
 }
+const full = { status: 409, message: "A fila já tem 32 pedidos ativos." };
+async function queueFull(tx: Transaction) {
+  const rows = await tx.query(
+    "SELECT id FROM runs WHERE payload->>'phase' IN ('running','queued') LIMIT 32",
+  );
+  return rows.rows.length >= 32;
+}
 function waves(run: Run) {
   return run.mode === "direct" ? [["Resposta"]] : [["Plano"], ["Proposta", "Revisão"], ["Síntese"]];
 }
@@ -59,24 +66,24 @@ export async function studio(app: FastifyInstance, db: PGlite, key: string, stat
   let active: { id: string; signal: AbortController; draft: Piece[] } | undefined;
   let closing = false;
   let pending: Promise<void> | undefined;
-  if (owner)
-    await transact(owner, async (tx) => {
-      const old = await tx.query<RecordRow>(
-        "SELECT payload FROM runs WHERE payload->>'phase'='running'",
-      );
-      for (const { payload } of old.rows) {
-        payload.phase = "paused";
-        record(payload, "Servidor reiniciado. Retome a etapa interrompida.");
-        await persist(tx, payload);
-      }
-    });
   async function pump() {
     if (!owner || !engine || closing) return;
     const selected = await transact(owner, async (tx) => {
-      const run = (
-        await tx.query<RecordRow>(`SELECT payload FROM runs WHERE payload->>'phase'='queued'
-        AND coalesce((payload->>'schedule')::timestamptz,now())<=now() ORDER BY created LIMIT 1`)
-      ).rows[0]?.payload;
+      // O processo anterior pode ter parado antes de persistir seu último estado.
+      const waiting = await tx.query<RecordRow>(
+        "SELECT payload FROM runs WHERE payload->>'phase' IN ('running','queued') ORDER BY created",
+      );
+      let run: Run | undefined;
+      for (const { payload } of waiting.rows) {
+        if (payload.phase === "running") {
+          payload.phase = "paused";
+          record(payload, "Execução interrompida. Retome a etapa pendente.");
+          await persist(tx, payload);
+          continue;
+        }
+        if (!run && (!payload.schedule || !(Date.parse(payload.schedule) > Date.now())))
+          run = payload;
+      }
       if (!run) return;
       if (
         !eligibleLocal(
@@ -167,6 +174,7 @@ export async function studio(app: FastifyInstance, db: PGlite, key: string, stat
         pending = undefined;
       });
   }
+  tick();
   const timer = owner ? setInterval(tick, 500).unref() : undefined;
   app.addHook("preClose", async () => {
     closing = true;
@@ -217,11 +225,7 @@ export async function studio(app: FastifyInstance, db: PGlite, key: string, stat
           if (Object.entries(work).some(([k, v]) => prior[k as keyof Run] !== v))
             return { status: 409, message: "Identificador já utilizado." };
         } else {
-          const count = await tx.query(
-            "SELECT id FROM runs WHERE payload->>'phase' IN ('running','queued') LIMIT 32",
-          );
-          if (count.rows.length >= 32)
-            return { status: 409, message: "A fila já tem 32 pedidos ativos." };
+          if (await queueFull(tx)) return full;
           const last = work.memory
             ? (
                 await tx.query<RecordRow>(
@@ -255,9 +259,10 @@ export async function studio(app: FastifyInstance, db: PGlite, key: string, stat
         if (!run || run.project !== name) return missing;
         const op = input.operation;
         if (op === "pause" && ["running", "queued"].includes(run.phase)) run.phase = "paused";
-        else if (op === "resume" && ["paused", "failed"].includes(run.phase) && available)
+        else if (op === "resume" && ["paused", "failed"].includes(run.phase) && available) {
+          if (await queueFull(tx)) return full;
           run.phase = "queued";
-        else if (op === "approve" && run.phase === "review") run.phase = "done";
+        } else if (op === "approve" && run.phase === "review") run.phase = "done";
         else if (op === "cancel" && !["cancelled", "done"].includes(run.phase))
           run.phase = "cancelled";
         else return { status: 409, message: "Ação indisponível neste estado." };
@@ -274,10 +279,11 @@ export async function studio(app: FastifyInstance, db: PGlite, key: string, stat
         if ((op === "pause" || op === "cancel") && available && active?.id === run.id)
           active.signal.abort();
       }
+      const watch = input.action === "read" ? input.watch : undefined;
       const runs = (
         await tx.query<RecordRow>(
-          "SELECT payload FROM runs WHERE project_id=$1 ORDER BY created DESC",
-          [project.id],
+          `SELECT payload FROM runs WHERE project_id=$1 ${watch ? "AND id = ANY($2::uuid[])" : ""} ORDER BY created DESC`,
+          watch ? [project.id, watch] : [project.id],
         )
       ).rows.map((r) => r.payload);
       for (const run of runs)
