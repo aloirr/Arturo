@@ -1,0 +1,14 @@
+# Quadro · primeira entrega
+| Lote | Papel técnico | Estado |
+|---|---|---|
+| T-0001 | governanca | Proposta de regras, mapa e Guardiões |
+| T-0002 | engenheiro-software | Monorepo, contratos, custos e API |
+| T-0003 | engenheiro-apps | Demonstração e componentes |
+| T-0004 | testes | Testes e capturas |
+| T-0005 | gerente-projetos | Documentação e entrega |
+
+Um único executor técnico trabalhou por escopo. Os papéis dos commits não representam revisores independentes. Implantação, cadastro de contas, aprovação de marca e merge de governança permanecem pendentes.
+
+T-0006 · gerente-projetos · Preparação para revisão pública em aloirr/Arturo.
+
+T-0007 · gerente-projetos · Repositório oficial em https://github.com/aloirr/Arturo.
