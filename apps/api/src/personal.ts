@@ -17,51 +17,72 @@ import {
 } from "@arturo/contracts";
 import { evaluate } from "@arturo/policies";
 import { authenticate, digest, issue, session } from "./auth";
-import { database, restrict, setPaused, snapshot } from "./database";
+import { database, restrict, setPaused, snapshot, assertReady, migrationHead } from "./database";
+import { accessPolicy } from "./origin";
 
-const key = "arturo_session";
+// O empacotador fixa a revisão. Uma variável de ambiente não pode trocá-la.
+declare const __ARTURO_SHA__: string;
+const release =
+  typeof __ARTURO_SHA__ === "string"
+    ? { produto: "arturo", sha: __ARTURO_SHA__, migracao_head: migrationHead }
+    : {};
 const invalid = { message: "Revise os dados informados." };
 const forbidden = { message: "Entre novamente para acessar este espaço." };
-const token = (req: FastifyRequest) => req.cookies[key] ?? "";
 export async function personal(
   app: FastifyInstance,
   port: number,
-  directory?: string | { url: string },
+  directory?: string | { url: string; origin?: string },
   probe?: Probe,
   profiles?: AccountProbe,
   station?: Station,
 ) {
+  const service = typeof directory === "object";
+  if (service && (probe || profiles || station))
+    throw Error("O serviço não aceita integrações do computador pessoal.");
+  const access = accessPolicy(port, service, service ? directory.origin : undefined);
+  const { key, secure } = access;
+  const cookieOptions = {
+    path: secure ? "/" : "/v1",
+    secure,
+    httpOnly: true,
+    sameSite: "strict" as const,
+  };
+  const token = (req: FastifyRequest) => req.cookies[key] ?? "";
   const db = await database(directory);
   app.addHook("onClose", async () => {
     await db.close();
   });
   app.register(cookie);
+  let checkingDatabase: Promise<boolean> | undefined;
   app.get("/v1/saude", async (_, res) => {
-    const ok = await db.query("SELECT 1 FROM versions LIMIT 1").then(
-      (result) => result.rows.length === 1,
-      () => false,
-    );
+    // Sondas simultâneas compartilham uma única consulta em andamento.
+    checkingDatabase ??= assertReady(db, service)
+      .then(
+        () => true,
+        () => false,
+      )
+      .finally(() => {
+        checkingDatabase = undefined;
+      });
+    const ok = await checkingDatabase;
     return res.code(ok ? 200 : 503).send({
       status: ok ? "ok" : "degradado",
       versao: metadata.version,
+      ...release,
+      ...(service ? { modo: ok ? "operacao" : "manutencao_banco" } : {}),
       banco: ok ? "ok" : "fora",
     });
   });
-  const host = `127.0.0.1:${port}`;
   app.addHook("onRequest", async (req, res) => {
     res.header("Cache-Control", "no-store").header("X-Content-Type-Options", "nosniff");
-    if (
-      req.headers.host !== host ||
-      (req.method !== "GET" &&
-        (req.headers.origin !== `http://${host}` || req.headers["x-arturo"] !== "local"))
-    ) {
+    if (!access.accepts(req)) {
       return res.code(403).send(invalid);
     }
   });
   app.setErrorHandler((err, _resReq, res) => {
     const status = (err as { statusCode?: number }).statusCode;
     if (status && status >= 400 && status < 500) return res.code(status).send(invalid);
-    return res.code(500).send({ message: "Falha no armazenamento local. Tente novamente." });
+    return res.code(500).send({ message: "Falha ao acessar os dados. Tente novamente." });
   });
   app.get("/", async (_, res) => {
     const html = await readFile(new URL("../../web/dist/index.html", import.meta.url), "utf8");
@@ -74,12 +95,14 @@ export async function personal(
       .send(
         html
           .replace("connect-src 'none'", "connect-src 'self'")
-          .replace("<html ", '<html data-arturo="local" '),
+          .replace("<html ", `<html ${access.html} `),
       );
   });
   const attempts: number[] = [];
   for (const action of ["register", "login"]) {
     app.post(`/v1/${action}`, async (req, res) => {
+      if (secure && action === "register")
+        return res.code(403).send({ message: "O cadastro pelo site está desativado." });
       const parsed = credentials.safeParse(req.body);
       if (!parsed.success) return res.code(400).send(invalid);
       const now = Date.now();
@@ -97,13 +120,13 @@ export async function personal(
               : "Usuário ou senha inválidos.",
         });
       const raw = await issue(db, account.id, token(req));
-      res.setCookie(key, raw, { httpOnly: true, sameSite: "strict", path: "/v1", maxAge: 43200 });
+      res.setCookie(key, raw, { ...cookieOptions, maxAge: 43200 });
       return { username };
     });
   }
   app.post("/v1/logout", async (req, res) => {
     await db.query("DELETE FROM sessions WHERE digest=$1", [digest(token(req))]);
-    res.clearCookie(key, { path: "/v1" });
+    res.clearCookie(key, cookieOptions);
     return { ok: true };
   });
   // A conta já precisa existir na inicialização. Um cadastro posterior não pode reivindicar a CLI.

@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { postgres } from "./postgres";
+import migrations from "./migrations.json" with { type: "json" };
 import type { Task, Workspace, Saved } from "@arturo/contracts";
 
 export interface Transaction {
@@ -11,15 +12,60 @@ export interface Database extends Transaction {
   close(): Promise<void>;
 }
 
-const migrations = ["001-personal.sql", "002-maestro.sql", "003-studio.sql"];
+export const migrationHead = migrations[migrations.length - 1];
+
+async function applied(tx: Transaction) {
+  const { rows } = await tx.query<{ version: number }>(
+    "SELECT version FROM versions ORDER BY version",
+  );
+  if (rows.length > migrations.length || rows.some((row, i) => row.version !== i + 1))
+    throw Error("Histórico de migrações incompatível.");
+  return rows.length;
+}
+
+// Verificar o papel efetivo após SET ROLE evita servir dados se a RLS sair de operação.
+const memberCheck = `SELECT 1 FROM pg_roles
+  WHERE rolname = current_user AND NOT (rolsuper OR rolbypassrls OR rolcanlogin OR rolcreaterole OR rolcreatedb)
+    AND NOT EXISTS (
+      SELECT 1 FROM unnest(ARRAY['projects','tasks','linked_accounts','maestro','notebooks','runs']) AS t(tab)
+      WHERE NOT row_security_active(tab) OR NOT has_table_privilege(tab, 'SELECT')
+        OR NOT EXISTS (SELECT FROM pg_policy WHERE polrelid = tab::regclass)
+    )`;
+
+async function asMember(tx: Transaction) {
+  await tx.exec("SET LOCAL ROLE arturo_member");
+  if (!(await tx.query(memberCheck)).rows.length)
+    throw Error("Verifique o papel e as políticas de isolamento.");
+}
+
+export async function assertReady(db: Database, native: boolean) {
+  await db.transaction(async (tx) => {
+    if ((await applied(tx)) !== migrations.length) throw Error("Migração pendente.");
+    if (!native) return;
+    const app = await tx.query(`SELECT 1 FROM pg_roles
+      WHERE rolname = current_user AND current_user = 'arturo_app'
+        AND NOT (rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb OR rolinherit)
+        AND has_table_privilege('accounts','SELECT') AND has_table_privilege('accounts','INSERT')
+        AND has_table_privilege('sessions','SELECT') AND has_table_privilege('sessions','INSERT')
+        AND has_table_privilege('sessions','DELETE')`);
+    if (!app.rows.length) throw Error("Use o papel restrito arturo_app.");
+    await asMember(tx);
+  });
+}
+
 export async function migrate(db: Database, native: boolean) {
   await db.transaction(async (tx) => {
-    if (native) await tx.query("SELECT pg_advisory_xact_lock(872901)");
+    if (native) {
+      const role = await tx.query(`SELECT 1 FROM pg_roles WHERE rolname = current_user
+        AND current_user = 'arturo_migrator' AND NOT (rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb)`);
+      if (!role.rows.length) throw Error("Use o papel de migração do Arturo.");
+      await tx.query("SELECT pg_advisory_xact_lock(872901)");
+    }
     await tx.exec("CREATE TABLE IF NOT EXISTS versions(version integer PRIMARY KEY)");
+    const count = await applied(tx);
     for (const [index, file] of migrations.entries()) {
       const version = index + 1;
-      if ((await tx.query("SELECT version FROM versions WHERE version=$1", [version])).rows.length)
-        continue;
+      if (version <= count) continue;
       if (!native && version === 1)
         await tx.exec("CREATE ROLE arturo_member NOLOGIN NOSUPERUSER NOBYPASSRLS;");
       await tx.exec(await readFile(new URL(file, import.meta.url), "utf8"));
@@ -39,27 +85,8 @@ export async function database(target?: string | { url: string }): Promise<Datab
     ? postgres(target.url)
     : new (await import("@electric-sql/pglite")).PGlite(target);
   try {
-    if (native) {
-      const app = await db.query(`SELECT 1 FROM pg_roles
-        WHERE rolname = current_user AND current_user = 'arturo_app'
-        AND NOT (rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb OR rolinherit)`);
-      if (!app.rows.length) throw Error("Use o papel restrito arturo_app.");
-      const versions = await db.query<{ version: number }>(
-        "SELECT version FROM versions ORDER BY version",
-      );
-      if (
-        versions.rows.length !== migrations.length ||
-        versions.rows.some((r, i) => r.version !== i + 1)
-      )
-        throw Error("Versão do banco incompatível.");
-      await db.transaction(async (tx) => {
-        await tx.exec("SET LOCAL ROLE arturo_member");
-        const role = await tx.query(
-          "SELECT 1 FROM pg_roles WHERE rolname=current_user AND NOT (rolsuper OR rolbypassrls OR rolcanlogin)",
-        );
-        if (!role.rows.length) throw Error("Papel de isolamento inválido.");
-      });
-    } else await migrate(db, false);
+    if (native) await assertReady(db, true);
+    else await migrate(db, false);
     return db;
   } catch (err) {
     await db.close();
@@ -68,7 +95,7 @@ export async function database(target?: string | { url: string }): Promise<Datab
 }
 
 export async function restrict(tx: Transaction, owner: string) {
-  await tx.exec("SET LOCAL ROLE arturo_member");
+  await asMember(tx);
   // O pool permite transações simultâneas. Serialize decisões de fila e de cota por conta.
   await tx.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [owner]);
   await tx.query("SELECT set_config('arturo.owner',$1,true)", [owner]);

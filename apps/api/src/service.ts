@@ -6,10 +6,10 @@ if (!url) throw Error("Defina ARTURO_DATABASE_URL para o serviço.");
 const port = Number(process.env.PORT ?? 3401);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error("Porta inválida.");
 process.umask(0o077);
-const app = makeApp(true);
+const app = makeApp("service");
 try {
   // O serviço não herda perfis de CLI nem o motor de IA do computador pessoal.
-  await personal(app, port, { url });
+  await personal(app, port, { url, origin: process.env.ARTURO_ORIGIN });
   for (const signal of ["SIGTERM", "SIGINT"] as const)
     process.once(signal, async () => {
       await app.close();
@@ -18,6 +18,6 @@ try {
   console.log("Arturo em 127.0.0.1", port);
 } catch {
   await app.close();
-  console.error("O Arturo não iniciou. Confira porta, banco, papéis e migrações.");
+  console.error("O Arturo não iniciou. Confira porta, origem, banco, papéis e migrações.");
   process.exitCode = 1;
 }

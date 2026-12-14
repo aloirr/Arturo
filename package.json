@@ -2,7 +2,7 @@
   "name": "arturo",
   "private": true,
   "type": "module",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "packageManager": "pnpm@11.25.0",
   "scripts": {
     "preparar:local": "python3 -I apps/api/src/prepare.py",
@@ -18,7 +18,9 @@
     "test:postgres": "vitest run tests/integration",
     "db:migrar": "tsx apps/api/src/migrate.ts",
     "servico": "tsx apps/api/src/service.ts",
-    "pacote": "pnpm build && node apps/api/release.mjs"
+    "pacote": "node apps/api/release.mjs",
+    "pacote:verificar": "node apps/api/verify.mjs",
+    "validar:versao": "pnpm check && pnpm pacote && node tests/release/verify.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.3.0",

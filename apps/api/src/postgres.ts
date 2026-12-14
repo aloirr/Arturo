@@ -20,6 +20,7 @@ export function postgres(url: string): Database {
     max: 8,
     connectionTimeoutMillis: 3000,
     statement_timeout: 10000,
+    query_timeout: 11000,
     application_name: "arturo",
   });
   pool.on("error", () => console.error("PostgreSQL desconectado."));
