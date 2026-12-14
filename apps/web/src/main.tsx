@@ -1,0 +1,784 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  Activity,
+  ArrowUpRight,
+  Bell,
+  Bot,
+  BrainCircuit,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  ChevronsUpDown,
+  Circle,
+  CircleCheck,
+  Clock3,
+  Code2,
+  Files,
+  FlaskConical,
+  Folder,
+  FolderKanban,
+  GitFork,
+  History,
+  LayoutGrid,
+  Menu,
+  Moon,
+  Paperclip,
+  Pause,
+  Play,
+  Plus,
+  Settings2,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
+  Sun,
+  Users,
+  Workflow,
+  X,
+  Zap,
+} from "lucide-react";
+import { agent, providers, modes, type Agent, type Request } from "@arturo/contracts";
+import { evaluate, percentage } from "@arturo/policies";
+import { Dialog, Toggle } from "@arturo/ui";
+import { Logo, Cards, profiles, Mark } from "./agents";
+import {
+  projects as initialProjects,
+  defaults,
+  stages,
+  getTeam,
+  indexAt,
+  labelAt,
+  example,
+  type Job,
+} from "./scenario";
+import "./style.css";
+
+const navigation = [
+  ["Visão geral", LayoutGrid],
+  ["Agentes", Bot],
+  ["Equipes", Users],
+  ["Projetos", FolderKanban],
+  ["Histórico", History],
+  ["Arquivos", Files],
+  ["Memória", BrainCircuit],
+  ["Automações", Zap],
+] as const;
+const overview = navigation[0][0];
+const appName = "Arturo";
+const modeIcons = [Users, Sparkles, Bot, Zap];
+function Row({ children, action }: { children: ReactNode; action?: () => void }) {
+  return action ? (
+    <button type="button" className="row item" onClick={action}>
+      {children}
+      <ChevronRight />
+    </button>
+  ) : (
+    <div className="row item">{children}</div>
+  );
+}
+function App() {
+  const [page, navigate] = useState<string>(overview);
+  const [drawer, show] = useState(false);
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (e.key === "Escape") show(false);
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+  const [dark, theme] = useState(false);
+  const [modal, open] = useState("");
+  const [mode, pick] = useState<Request["mode"]>(modes[0]);
+  const [manual, select] = useState<Agent>("Claude");
+  const [plan, assign] = useState<Agent[]>([...providers]);
+  const [settings, setSettings] = useState(defaults);
+  const [projects, setProjects] = useState(initialProjects);
+  const [project, setProject] = useState(initialProjects[0]);
+  const [prompt, write] = useState("");
+  const [attachment, attach] = useState("");
+  const [jobs, update] = useState<Job[]>([example]);
+  const [selected, choose] = useState<Job>(example);
+  const [error, warn] = useState("");
+  const [unread, notify] = useState(true);
+  const entry = useRef<HTMLTextAreaElement>(null);
+  const file = useRef<HTMLInputElement>(null);
+  const [job] = jobs;
+  const team = getTeam(mode, plan, manual);
+  const Icon = modeIcons[modes.indexOf(mode)];
+  const running = !job.paused && job.progress < 100;
+  const close = () => open("");
+  const go = (name: string) => {
+    navigate(name);
+    show(false);
+    close();
+    window.scrollTo(0, 0);
+  };
+  function start(projectName = project) {
+    setProject(projectName);
+    go(overview);
+    warn("");
+    write("");
+    attach("");
+    requestAnimationFrame(() => entry.current?.focus());
+  }
+  function modify(changes: Partial<Job>) {
+    update(([first, ...rest]) => [{ ...first, ...changes }, ...rest]);
+  }
+  useEffect(() => {
+    if (!running) return;
+    const timer = window.setInterval(
+      () =>
+        update(([first, ...rest]) => [
+          { ...first, progress: percentage(first.progress + 4) },
+          ...rest,
+        ]),
+      800,
+    );
+    return () => window.clearInterval(timer);
+  }, [running]);
+  function run() {
+    if (!prompt.trim()) {
+      warn("Escreva uma tarefa antes de executar.");
+      entry.current?.focus();
+      return;
+    }
+    if (running) {
+      warn("Pause a simulação em andamento antes de iniciar outra.");
+      return;
+    }
+    const result = evaluate({ mode, prompt, route: "simulator", agents: team });
+    if (!result.allowed) {
+      warn("Revise o pedido e a seleção de agentes.");
+      return;
+    }
+    update([
+      {
+        id: String(Date.now()),
+        prompt: prompt.trim(),
+        attachment,
+        project,
+        agents: result.plan,
+        progress: 0,
+        paused: false,
+        mode,
+      },
+      ...jobs,
+    ]);
+    write("");
+    warn("");
+    attach("");
+    notify(true);
+  }
+  const active = indexAt(job.progress);
+  const agentName = agent.safeParse(modal);
+  const preferences = Object.entries(settings).map(([label, on]) => (
+    <Toggle
+      key={label}
+      label={label}
+      on={on}
+      change={() => setSettings({ ...settings, [label]: !on })}
+    />
+  ));
+  function detail(j: Job) {
+    choose(j);
+    open("Detalhes da tarefa");
+  }
+  function history(list: Job[]) {
+    return list.map((j) => (
+      <Row key={j.id} action={() => detail(j)}>
+        <Code2 />
+        <div>
+          <b>{j.prompt}</b>
+          <small>
+            {j.project} · {j.progress}%
+          </small>
+        </div>
+      </Row>
+    ));
+  }
+  const flow = (
+    <section className="card flow">
+      <div className="row">
+        <h2>
+          <Workflow />
+          Fluxo de trabalho
+        </h2>
+        <button
+          type="button"
+          aria-label="Editar fluxo"
+          className="icon"
+          onClick={() => open("Editar fluxo")}
+        >
+          <SlidersHorizontal />
+        </button>
+      </div>
+      <ol>
+        {stages.map((stage, i) => {
+          const name = team[i] ?? team[0];
+          return (
+            <li key={stage}>
+              <Mark name={name} />
+              <div>
+                <b>{name}</b>
+                <small>{stage}</small>
+              </div>
+              {i < 2 && <ChevronDown />}
+            </li>
+          );
+        })}
+      </ol>
+      <div className="toggles">{preferences}</div>
+    </section>
+  );
+  const dashboard = (
+    <>
+      <Cards open={open} />
+      <div className="workspace">
+        <div className="left">
+          <section className="card composer">
+            <div className="row composerHead">
+              <h2>
+                <Sparkles />O que vamos fazer hoje?
+              </h2>
+              <button
+                type="button"
+                className="subtle"
+                aria-label="Selecionar projeto"
+                title="Selecionar projeto"
+                onClick={() => open("Selecionar projeto")}
+              >
+                <Folder />
+                {project}
+                <ChevronDown />
+              </button>
+            </div>
+            <textarea
+              aria-label="Descrição da tarefa"
+              ref={entry}
+              value={prompt}
+              maxLength={4000}
+              onChange={(e) => {
+                write(e.target.value);
+                warn("");
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) run();
+              }}
+              placeholder="Descreva a tarefa que deseja realizar..."
+            />
+            {attachment && (
+              <button type="button" className="file" onClick={() => attach("")}>
+                {attachment}
+                <X size={14} />
+              </button>
+            )}
+            {error && <p role="alert">{error}</p>}
+            <footer className="row">
+              <input
+                hidden
+                ref={file}
+                type="file"
+                onChange={(e) => {
+                  attach(e.currentTarget.files?.[0]?.name ?? "");
+                  e.currentTarget.value = "";
+                }}
+              />
+              <button
+                type="button"
+                aria-label="Anexar arquivo"
+                title="Simular anexo (apenas o nome)"
+                className="square"
+                onClick={() => file.current?.click()}
+              >
+                <Paperclip />
+              </button>
+              <button type="button" className="choice" onClick={() => open("Modo de execução")}>
+                <Icon />
+                {mode === "Manual" ? manual : mode}
+                <ChevronDown size={15} />
+              </button>
+              <button type="button" className="primary ml-auto" onClick={run}>
+                Executar
+                <ArrowUpRight />
+              </button>
+            </footer>
+          </section>
+          <section className="card live">
+            <div className="row">
+              <h2>
+                <Activity />
+                Atividade ao vivo
+              </h2>
+              <button type="button" className="link" onClick={() => go("Histórico")}>
+                Ver histórico <ChevronRight />
+              </button>
+            </div>
+            <div className="row task">
+              <span className="tile">
+                <Code2 />
+              </span>
+              <div className="taskname">
+                <button type="button" onClick={() => detail(job)}>
+                  {job.prompt}
+                </button>
+                <small>{job.project}</small>
+              </div>
+              <span className={`badge ${job.progress === 100 ? "done" : ""}`}>
+                <i />
+                {job.progress === 100 ? "Concluída" : job.paused ? "Em pausa" : "Em execução"}
+              </span>
+              {job.progress < 100 && (
+                <button
+                  type="button"
+                  className="icon"
+                  aria-label={running ? "Pausar" : "Continuar"}
+                  onClick={() => {
+                    modify({ paused: !job.paused });
+                    warn("");
+                  }}
+                >
+                  {running ? <Pause /> : <Play />}
+                </button>
+              )}
+            </div>
+            <div className="row meter">
+              <progress value={job.progress} max="100" aria-label="Avanço da tarefa" />
+              <b>{job.progress}%</b>
+            </div>
+            <ul>
+              {stages.map((s, i) => (
+                <li
+                  className={
+                    job.progress === 100 || i < active ? "finished" : active === i ? "current" : ""
+                  }
+                  key={s}
+                >
+                  {job.progress === 100 || i < active ? (
+                    <CircleCheck />
+                  ) : active === i ? (
+                    <span className="pulse" />
+                  ) : (
+                    <Circle />
+                  )}
+                  {labelAt(job, i)}
+                  <span>{job.agents[i] ?? job.agents[0]}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+        {flow}
+      </div>
+    </>
+  );
+  const views: Record<string, ReactNode> = {
+    Agentes: (
+      <>
+        <Cards open={open} />
+        <p>As cotas são ilustrativas. Nenhuma conta está conectada.</p>
+      </>
+    ),
+    Equipes: (
+      <section className="card pad">
+        <h2>Equipe de agentes</h2>
+        {plan.map((a, i) => (
+          <Row key={stages[i]} action={() => open("Editar fluxo")}>
+            <Mark name={a} />
+            <div>
+              {a}
+              <small>{stages[i]}</small>
+            </div>
+          </Row>
+        ))}
+      </section>
+    ),
+    Histórico: (
+      <section className="card pad">
+        <h2>Histórico de tarefas</h2>
+        {history(jobs)}
+      </section>
+    ),
+    Projetos: (
+      <section className="card pad">
+        <h2>Meus projetos</h2>
+        {projects.map((p) => (
+          <Row key={p} action={() => start(p)}>
+            <Folder />
+            {p}
+            <small>{jobs.filter((j) => j.project === p).length} tarefa(s)</small>
+          </Row>
+        ))}
+        <button type="button" className="primary" onClick={() => open("Novo projeto")}>
+          <Plus />
+          Novo projeto
+        </button>
+      </section>
+    ),
+    Arquivos: (
+      <section className="card pad">
+        <h2>Anexos da sessão</h2>
+        <p>A demonstração usa somente o nome do arquivo.</p>
+        {jobs.some((j) => j.attachment) ? (
+          jobs
+            .filter((j) => j.attachment)
+            .map((j) => (
+              <Row key={j.id}>
+                <Files />
+                {j.attachment}
+                <small>{j.project}</small>
+              </Row>
+            ))
+        ) : (
+          <p>Nenhum arquivo anexado.</p>
+        )}
+      </section>
+    ),
+    Memória: (
+      <section className="card pad">
+        <h2>Memória do projeto</h2>
+        <p>
+          {project} ·{" "}
+          {settings["Memória compartilhada"]
+            ? "Compartilhamento simulado"
+            : "Compartilhamento desativado"}
+        </p>
+        {jobs
+          .filter((j) => j.project === project)
+          .map((j) => (
+            <Row key={j.id}>
+              <BrainCircuit />
+              <div>
+                {j.prompt}
+                <small>
+                  {labelAt(j, indexAt(j.progress))} · {j.progress}%
+                </small>
+              </div>
+            </Row>
+          ))}
+        <button type="button" className="choice" onClick={() => open("Selecionar projeto")}>
+          Trocar projeto
+        </button>
+      </section>
+    ),
+    Automações: (
+      <section className="card pad">
+        <h2>Regras da simulação</h2>
+        <p>Preferências ilustrativas. Nenhuma ação externa será executada.</p>
+        {preferences}
+      </section>
+    ),
+    Configurações: (
+      <section className="card pad">
+        <h2>Preferências</h2>
+        <Toggle label="Tema escuro" on={dark} change={() => theme(!dark)} />
+        <Row action={() => open("Controle de custos")}>
+          <ShieldCheck />
+          Somente assinaturas existentes
+        </Row>
+        <Row action={() => open("Demonstração")}>
+          <FlaskConical />
+          Sobre esta demonstração
+        </Row>
+      </section>
+    ),
+    "Minha conta": (
+      <section className="card pad">
+        <h2>Perfil de demonstração</h2>
+        <Row>
+          <span className="avatar">DE</span>
+          <div>
+            Demonstração<small>Espaço pessoal · Proprietário</small>
+          </div>
+        </Row>
+        <p>Não há sessão real ou credenciais neste protótipo.</p>
+      </section>
+    ),
+  };
+  return (
+    <div className={dark ? "app dark" : "app"}>
+      {drawer && (
+        <button
+          type="button"
+          className="overlay"
+          aria-label="Fechar menu"
+          onClick={() => show(false)}
+        />
+      )}
+      <aside className={drawer ? "visible" : ""}>
+        <Logo />
+        <button type="button" className="primary new" onClick={() => start()}>
+          <Plus />
+          Nova tarefa
+        </button>
+        <nav>
+          {navigation.map(([title, Glyph], i) => (
+            <div key={title}>
+              {i === 0 && <h4>Principal</h4>}
+              {i === 4 && <h4>Espaço de trabalho</h4>}
+              <button
+                type="button"
+                className={page === title ? "active" : ""}
+                onClick={() => go(title)}
+              >
+                <Glyph />
+                {title}
+              </button>
+            </div>
+          ))}
+        </nav>
+        <div className="lower">
+          <button type="button" onClick={() => go("Configurações")}>
+            <Settings2 />
+            Configurações
+          </button>
+          <button type="button" className="user" onClick={() => go("Minha conta")}>
+            <span className="avatar">DE</span>
+            <div>
+              Demonstração<small>Minha conta</small>
+            </div>
+            <ChevronsUpDown className="ml-auto" />
+          </button>
+        </div>
+      </aside>
+      <main>
+        <header className="top row">
+          <button
+            type="button"
+            className="hamb icon"
+            aria-label="Abrir menu"
+            onClick={() => show(true)}
+          >
+            <Menu />
+          </button>
+          <h1>{page}</h1>
+          <button type="button" className="demo" onClick={() => open("Demonstração")}>
+            <FlaskConical />
+            Demonstração
+          </button>
+          <button type="button" className="safe ml-auto" onClick={() => open("Controle de custos")}>
+            <ShieldCheck />
+            Somente assinaturas existentes
+          </button>
+          <div className="tools">
+            <button
+              type="button"
+              className="icon"
+              aria-label="Alternar tema"
+              onClick={() => theme(!dark)}
+            >
+              {dark ? <Sun /> : <Moon />}
+            </button>
+            <button
+              type="button"
+              className="icon"
+              aria-label="Notificações"
+              onClick={() => {
+                open("Notificações");
+                notify(false);
+              }}
+            >
+              <Bell />
+              {unread && <i />}
+            </button>
+          </div>
+        </header>
+        <div className="content">{page === overview ? dashboard : views[page]}</div>
+      </main>
+      {modal && (
+        <Dialog title={modal} close={close}>
+          {agentName.success && (
+            <>
+              <Row>
+                <Mark name={agentName.data} />
+                <div>
+                  {profiles[agentName.data].vendor}
+                  <small>{profiles[agentName.data].role}</small>
+                </div>
+              </Row>
+              <p>Cota simulada de {profiles[agentName.data].amount}%. Nenhuma conexão real.</p>
+              <button
+                type="button"
+                className="primary"
+                onClick={() => {
+                  pick("Manual");
+                  select(agentName.data);
+                  go(overview);
+                }}
+              >
+                Usar na simulação
+              </button>
+            </>
+          )}
+          {modal === "Selecionar projeto" && (
+            <>
+              {projects.map((p) => (
+                <Row
+                  key={p}
+                  action={() => {
+                    setProject(p);
+                    close();
+                  }}
+                >
+                  <Folder />
+                  {p}
+                  {project === p && <Check />}
+                </Row>
+              ))}
+              <button type="button" className="primary" onClick={() => open("Novo projeto")}>
+                Novo projeto
+              </button>
+            </>
+          )}
+          {modal === "Novo projeto" && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const name = String(new FormData(e.currentTarget).get("name")).trim();
+                if (name) {
+                  setProjects([...new Set([...projects, name])]);
+                  setProject(name);
+                  close();
+                }
+              }}
+            >
+              <label>
+                Nome do projeto
+                <input name="name" required maxLength={48} pattern=".*\S.*" />
+              </label>
+              <button type="submit" className="primary">
+                Criar projeto
+              </button>
+            </form>
+          )}
+          {modal === "Modo de execução" &&
+            modes.map((m, i) => {
+              const Glyph = modeIcons[i];
+              return (
+                <Row
+                  key={m}
+                  action={() => {
+                    pick(m);
+                    open(m === "Manual" ? "Escolher agente" : "");
+                  }}
+                >
+                  <Glyph />
+                  <div>
+                    {m}
+                    <small>
+                      {
+                        [
+                          "Distribui o trabalho por etapa",
+                          "Simula seleção do ChatGPT",
+                          "Escolha um único agente",
+                          "Prioriza a maior cota ilustrativa",
+                        ][i]
+                      }
+                    </small>
+                  </div>
+                </Row>
+              );
+            })}
+          {modal === "Escolher agente" &&
+            providers.map((a) => (
+              <Row
+                key={a}
+                action={() => {
+                  select(a);
+                  close();
+                }}
+              >
+                <Mark name={a} />
+                {a}
+              </Row>
+            ))}
+          {modal === "Editar fluxo" && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const data = new FormData(e.currentTarget);
+                assign(stages.map((s) => agent.parse(data.get(s))));
+                pick(modes[0]);
+                close();
+              }}
+            >
+              {stages.map((s, i) => (
+                <label key={s}>
+                  {s}
+                  <select aria-label={s} name={s} defaultValue={plan[i]}>
+                    {providers.map((a) => (
+                      <option key={a}>{a}</option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+              <button type="submit" className="primary">
+                Salvar equipe
+              </button>
+            </form>
+          )}
+          {modal === "Notificações" && (
+            <Row action={() => detail(job)}>
+              <Bell />
+              <div>
+                {job.prompt}
+                <small>Simulação · {job.progress}%</small>
+              </div>
+            </Row>
+          )}
+          {modal === "Detalhes da tarefa" && (
+            <>
+              <p>{selected.prompt}</p>
+              <Row>
+                <Folder />
+                {selected.project}
+              </Row>
+              <Row>
+                <GitFork />
+                {selected.agents.join(" → ")}
+              </Row>
+              <Row>
+                <Clock3 />
+                {selected.progress}% · {selected.mode}
+              </Row>
+              {selected.progress < 100 && (
+                <button
+                  type="button"
+                  className="primary"
+                  disabled={running && selected.id !== job.id}
+                  onClick={() => {
+                    update([
+                      { ...selected, paused: false },
+                      ...jobs.filter((j) => j.id !== selected.id),
+                    ]);
+                    go(overview);
+                  }}
+                >
+                  Continuar simulação
+                </button>
+              )}
+            </>
+          )}
+          {modal === "Controle de custos" && (
+            <>
+              <Row>
+                <ShieldCheck />
+                Somente assinaturas existentes
+              </Row>
+              <p>
+                Limite adicional de R$ 0,00. APIs externas, compras e recargas estão bloqueadas.
+              </p>
+            </>
+          )}
+          {modal === "Demonstração" && (
+            <p>
+              {appName} simula agentes, cotas, andamento e regras. As tarefas ficam apenas nesta aba
+              e são descartadas ao recarregar. Nenhum pedido é enviado a um fornecedor.
+            </p>
+          )}
+        </Dialog>
+      )}
+    </div>
+  );
+}
+const root = document.getElementById("root");
+if (root) createRoot(root).render(<App />);
