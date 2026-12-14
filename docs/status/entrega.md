@@ -15,3 +15,7 @@ Revisões independentes de testes, redundâncias, UX, marca e engenharia permane
 ## v0.4.0 · Conexões e entrega visual
 
 RF-07 e RN-UI-02 contam com galeria de dados sintéticos, validação dos arquivos, PDF e procedimento de conferência pública independente da conversa. RF-08 e RF-09 têm provas em connections.test.ts e local.spec.ts. O diagnóstico fica desativado por padrão. Alterações de tema foram estabilizadas nas capturas. Uma instalação automática foi interrompida devido à seleção do cache. A validação continuou offline com o cache original do projeto. As revisões independentes e o aceite de marca continuam pendentes.
+
+## v0.5.0 · Maestro
+
+O catálogo passou de três para oito opções. A galeria inclui nove imagens e PDF. Os testes usam CLIs fictícias, duas contas Claude, uma conta Codex e sessões do Arturo em banco temporário. A ampliação dos tipos no lote T-0017 exigiu a adaptação da interface no T-0018. Validar o conjunto completo no SHA da entrega. O servidor não enviou pedidos a provedores. Falta homologar contas reais em ambiente pessoal e verificar a experiência em Safari físico. Pareceres independentes de testes, redundâncias, UX, marca e engenharia, aceite da marca e autorização de governança seguem pendentes.

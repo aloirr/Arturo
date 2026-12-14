@@ -25,3 +25,5 @@ T-0013 a T-0016 · Contrato de diagnóstico, painel, testes e documentação. Cr
 
 ## Maestro
 T-0017 a T-0020 · Perfis de orquestração, escolha de IA principal e modelos. Critérios em .coord/tarefas/T-0017.md.
+
+T-0017 a T-0020 · RF-12 acrescentou cadastro de várias contas do mesmo fornecedor, diretório separado para Claude Code e Codex CLI e seleção de oito IAs. Aceite em tests/unit/maestro.test.ts e tests/e2e/maestro.spec.ts. Revisão independente pendente.

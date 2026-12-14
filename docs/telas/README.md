@@ -1,10 +1,18 @@
-# Arturo em telas · 0.4.0
+# Arturo em telas · 0.5.0
 
-[Ver as sete telas em um único PDF](arturo.pdf)
+[Ver as nove telas em um único PDF](arturo.pdf)
 
 Abra qualquer imagem para ampliar. No iPhone, se a prévia da conversa não carregar, abra esta galeria no Safari. Cada título também leva ao arquivo no GitHub, onde é possível baixar a imagem. A galeria é pública e usa dados fictícios de teste. Os agentes e as cotas são simulações.
 
-[Celular](celular.png) · [Painel](painel.png) · [Conexões](conexoes.png) · [Conexões no celular](conexoes-celular.png) · [Acesso no celular](login-celular.png) · [Acesso no computador](login.png) · [Modo escuro](escuro.png)
+[Maestro no celular](maestro-celular.png) · [Maestro](maestro.png) · [Celular](celular.png) · [Painel](painel.png) · [Conexões](conexoes.png) · [Conexões no celular](conexoes-celular.png) · [Acesso no celular](login-celular.png) · [Acesso no computador](login.png) · [Modo escuro](escuro.png)
+
+## [Configuração do Maestro no celular](maestro-celular.png)
+
+<img src="maestro-celular.png" alt="Seleção de perfis e contas de demonstração no celular" width="390">
+
+## [Configuração do Maestro](maestro.png)
+
+![Sugestões de branding, duas contas fictícias do Claude e modelos de oito IAs](maestro.png)
 
 ## [Visão geral no celular](celular.png)
 
