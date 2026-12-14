@@ -62,6 +62,7 @@ test("RF-18 saúde, concorrência por conta, isolamento e retomada após reiníc
       status: "ok",
       banco: "ok",
       versao: version,
+      modo: "operacao",
     });
     const [a, b] = await Promise.all([register(first), register(second)]);
     const task = {
@@ -82,6 +83,80 @@ test("RF-18 saúde, concorrência por conta, isolamento e retomada após reiníc
     app = makeApp(true);
     await personal(app, 3401, target);
     expect((await request("workspace", first.username, a)).json().jobs[0].id).toBe(id);
+  } finally {
+    await app.close();
+  }
+}, 15000);
+
+test("RF-19 o serviço via proxy só aceita contas existentes e mantém o caderno separado por projeto", async () => {
+  const user = { username: randomUUID().slice(0, 12), password: randomUUID() };
+  const direct = makeApp("service");
+  const local = "127.0.0.1:3401";
+  const host = "arturo.example";
+  const origin = `https://${host}`;
+  const before = { host: local, origin: `http://${local}`, "x-arturo": "local" };
+  await personal(direct, 3401, target);
+  try {
+    const created = await direct.inject({
+      url: "/v1/register",
+      method: "POST",
+      headers: before,
+      payload: user,
+    });
+    expect(created.statusCode).toBe(200);
+    expect(created.headers["set-cookie"]).not.toContain("__Host-");
+  } finally {
+    await direct.close();
+  }
+
+  const app = makeApp("service");
+  const headers = {
+    host,
+    origin,
+    "x-forwarded-proto": "https",
+    "x-arturo": "local",
+    "x-arturo-user": user.username,
+  };
+  let cookie = "";
+  const post = (path: string, payload: object) =>
+    app.inject({
+      url: `/v1/${path}`,
+      method: "POST",
+      headers: { ...headers, cookie },
+      payload,
+    });
+  try {
+    await personal(app, 3401, { ...target, origin });
+    expect((await app.inject({ url: "/v1/saude", headers: before })).statusCode).toBe(403);
+    expect((await post("register", user)).statusCode).toBe(403);
+    const session = await post("login", user);
+    expect(session.statusCode).toBe(200);
+    const header = String(session.headers["set-cookie"]);
+    for (const part of [
+      "__Host-arturo_session=",
+      "Path=/;",
+      "Secure",
+      "HttpOnly",
+      "SameSite=Strict",
+    ])
+      expect(header).toContain(part);
+    cookie = header.split(";")[0];
+    expect((await post("projects", { name: "Segundo" })).statusCode).toBe(200);
+    const update = { action: "note", project: "Meu projeto", revision: 0, text: "Novo rascunho" };
+    const responses = await Promise.all([
+      post("studio", update),
+      post("studio", { ...update, text: "Outra aba" }),
+    ]);
+    expect(responses.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+    const read = (project: string) => post("studio", { action: "read", project });
+    expect((await read("Meu projeto")).json()).toMatchObject({ revision: 1, engine: null });
+    expect((await read("Segundo")).json()).toMatchObject({ revision: 0, note: "" });
+    expect((await post("connections/codex", {})).json()).toMatchObject({
+      status: "disabled",
+      execution: false,
+    });
+    expect((await post("logout", {})).headers["set-cookie"]).toContain("Secure");
+    expect((await read("Segundo")).statusCode).toBe(401);
   } finally {
     await app.close();
   }
