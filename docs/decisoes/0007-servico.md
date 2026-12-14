@@ -19,7 +19,7 @@ O proxy local deve encerrar TLS, preservar o `Host` correto, descartar os cabeç
 
 RN-SEG-03 exige origem exata, sem caminho, barra final ou credenciais. Para alterações, o cliente envia também `Origin` e `X-Arturo: local`. A sessão HTTPS usa `__Host-arturo_session`, `Secure`, `HttpOnly`, `SameSite=Strict` e `Path=/`. O modo pessoal e a preparação do serviço usam cookies distintos. O acesso HTTPS não habilita CLIs, execução de IA ou faturamento.
 
-O serviço admite até dez tentativas por usuário e sessenta no total em uma janela móvel de um minuto por processo. A instalação pessoal mantém o limite de dez no total. As tentativas com dados válidos para o contrato contam mesmo quando o login é bem-sucedido. O limite em memória é local a cada processo.
+O serviço admite até dez tentativas por usuário e sessenta no total em uma janela móvel de um minuto. A instalação pessoal mantém o limite de dez no total. As tentativas com dados válidos para o contrato contam mesmo quando o login é bem-sucedido. O limite em memória é local a cada processo.
 
 Se a sessão expirar durante a edição do Caderno, entre novamente na mesma conta e na mesma aba. O texto ainda não salvo fica na memória da aba e reaparece no projeto original. Se outra aba tiver alterado a nota, copie o rascunho antes de atualizar. A API exige a revisão correspondente para salvar. Recarregar ou fechar a aba, confirmar o descarte ou entrar em outra conta elimina o rascunho. Só o texto salvo persiste no banco.
 

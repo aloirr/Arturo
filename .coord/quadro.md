@@ -45,3 +45,5 @@ Implementação local para revisão. [Retorno do R-0032](recados/R-0032-retorno.
 T-0037 a T-0041 · Correções após a avaliação independente de cb4cc79. RF-18, RF-19, RN-SEG-02, RN-SEG-03 e RN-UI-02. [Critérios de prontidão, acesso e interface](tarefas/T-0037.md).
 
 T-0041 · [Retorno das correções](recados/R-0037-retorno.md). Revisão local, sem ativação externa.
+
+T-0042 a T-0045 · RF-19 e RN-UI-02. [Edição durante a atualização do Caderno](tarefas/T-0042.md). Revisão de concorrência, foco e redundâncias.
