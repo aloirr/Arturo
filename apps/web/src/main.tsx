@@ -1,3 +1,4 @@
+import { StudioPage } from "./studio";
 import { Maestro } from "./maestro";
 import { Connections } from "./connections";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -16,6 +17,7 @@ import {
   CircleCheck,
   Clock3,
   Code2,
+  Cpu,
   Files,
   FlaskConical,
   Folder,
@@ -59,6 +61,7 @@ import "./style.css";
 
 const navigation = [
   ["Visão geral", LayoutGrid],
+  ["Estúdio local", Cpu],
   ["Agentes", Bot],
   ["Maestro", SlidersHorizontal],
   ["Equipes", Users],
@@ -480,6 +483,16 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
     </>
   );
   const views: Record<string, ReactNode> = {
+    "Estúdio local": (
+      <StudioPage
+        key={project}
+        username={username}
+        leave={leave}
+        project={project}
+        projects={projects}
+        select={setProject}
+      />
+    ),
     Maestro: <Maestro username={username} leave={leave} apply={setMaestro} />,
     Agentes: (
       <Connections
@@ -510,6 +523,9 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
     Histórico: (
       <section className="card pad">
         <h2>Histórico de tarefas</h2>
+        <button type="button" className="choice" onClick={() => go("Estúdio local")}>
+          Ver fila do Estúdio local
+        </button>
         {history(jobs)}
       </section>
     ),
@@ -551,6 +567,10 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
     Memória: (
       <section className="card pad">
         <h2>Memória do projeto</h2>
+        <Row action={() => go("Estúdio local")}>
+          <Cpu />
+          Abrir Caderno do Maestro
+        </Row>
         <p>
           {project} ·{" "}
           {settings["Memória compartilhada"]
@@ -577,6 +597,10 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
     ),
     Automações: (
       <section className="card pad">
+        <Row action={() => go("Estúdio local")}>
+          <Cpu />
+          Agendar no Estúdio local
+        </Row>
         <h2>Regras da simulação</h2>
         <p>Preferências ilustrativas. Nenhuma ação externa será executada.</p>
         {preferences}
@@ -639,7 +663,7 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
           {navigation.map(([title, Glyph], i) => (
             <div key={title}>
               {i === 0 && <h4>Principal</h4>}
-              {i === 5 && <h4>Espaço de trabalho</h4>}
+              {i === 6 && <h4>Espaço de trabalho</h4>}
               <button
                 type="button"
                 className={page === title ? "active" : ""}
@@ -677,14 +701,16 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
             <Menu />
           </button>
           <h1>{page === "Maestro" ? "Configuração do Maestro" : page}</h1>
-          <button
-            type="button"
-            className={page === "Maestro" ? "demo maestroDemo" : "demo"}
-            onClick={() => open("Demonstração")}
-          >
-            <FlaskConical />
-            {username ? "IA simulada" : "Demonstração"}
-          </button>
+          {page !== "Estúdio local" && (
+            <button
+              type="button"
+              className={page === "Maestro" ? "demo maestroDemo" : "demo"}
+              onClick={() => open("Demonstração")}
+            >
+              <FlaskConical />
+              {username ? "IA simulada" : "Demonstração"}
+            </button>
+          )}
           <button type="button" className="safe ml-auto" onClick={() => open("Controle de custos")}>
             <ShieldCheck />
             Somente assinaturas existentes

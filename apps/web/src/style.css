@@ -1618,3 +1618,212 @@ dialog .primary,
   gap: 2px;
   font-size: 13px;
 }
+
+.studio,
+.studioColumn {
+  display: grid;
+  align-items: start;
+  gap: var(--gap);
+  min-width: 0;
+}
+.studio {
+  grid-template-columns: minmax(0, 1.8fr) minmax(300px, 1fr);
+}
+.studio .card {
+  padding: var(--pad);
+  min-width: 0;
+}
+.studio p,
+.studio details,
+.studio .flags,
+.studio .launch label {
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 12px 0;
+}
+.studio h2 {
+  font-size: 18px;
+}
+.studio .row {
+  flex-wrap: wrap;
+}
+.studio select,
+.studio input[type="datetime-local"],
+.studio textarea {
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  background: var(--panel);
+  max-width: 100%;
+  min-width: 0;
+}
+.studio select {
+  width: auto;
+  max-width: min(100%, 215px);
+}
+.studio textarea {
+  padding: 14px;
+  display: block;
+  width: 100%;
+  min-height: 114px;
+  resize: vertical;
+  line-height: 1.6;
+}
+.studio .engineState,
+.studio label,
+.studio .flags,
+.studio .runActions,
+.studio h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.studio .engineState {
+  color: var(--green);
+  font-size: 12px;
+}
+.studio .lucide {
+  width: 17px;
+  height: 17px;
+}
+.studio summary {
+  color: var(--blue);
+  cursor: pointer;
+}
+.studio .method {
+  display: flex;
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 4px;
+  margin: 18px 0 14px;
+}
+.method button {
+  flex: 1;
+  padding: 11px 4px;
+  font-size: 13px;
+}
+.method [aria-pressed="true"] {
+  background: var(--panel);
+  box-shadow: 0 1px 5px #172d5c18;
+  color: var(--blue);
+}
+.studio .flags,
+.studio .launch label,
+.studio .runActions {
+  flex-wrap: wrap;
+}
+.studio .flags {
+  gap: 8px 20px;
+}
+.studio input[type="checkbox"] {
+  accent-color: var(--blue);
+  width: 16px;
+  height: 16px;
+}
+.studio .launch label {
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+}
+.studio .launch {
+  margin-top: 20px;
+}
+.studio .saveNote,
+.studio .runActions button {
+  padding: 11px 13px;
+  font-size: 13px;
+  background: var(--hover);
+  color: var(--blue);
+}
+.studio .saveNote {
+  margin-top: 12px;
+  width: 100%;
+}
+.studio .phase {
+  padding: 6px 10px;
+  background: var(--mint);
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 9px;
+}
+.studio .runRow {
+  margin-top: 12px;
+  padding: 12px;
+  display: grid;
+  justify-content: stretch;
+  min-width: 0;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--line);
+}
+.runRow b {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+.runRow span {
+  color: var(--text);
+  font-size: 12px;
+}
+.runRow[aria-pressed="true"] {
+  color: var(--blue);
+  background: var(--hover);
+  border-color: var(--blue);
+}
+.studio .requestText {
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 12px;
+}
+.studio article {
+  border-top: 1px solid var(--line);
+  padding: 15px 0;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.studio h3 {
+  justify-content: space-between;
+  font-weight: 650;
+  margin-bottom: 9px;
+}
+.studio small {
+  color: var(--muted);
+  font-weight: 500;
+}
+.studio details {
+  overflow-wrap: anywhere;
+}
+.studio [role="alert"] {
+  color: #bb451b;
+}
+@media (max-width: 1120px) {
+  .studio {
+    grid-template-columns: 1fr;
+  }
+  .studioColumn {
+    display: contents;
+  }
+  .studio .result {
+    grid-row: 2;
+  }
+}
+@media (max-width: 560px) {
+  .studio .launch .primary,
+  .studio .launch input,
+  .studio .launch label,
+  .studio select {
+    width: 100%;
+    max-width: 100%;
+  }
+  .studio .method button {
+    font-size: 12px;
+  }
+  .studio h2 {
+    font-size: 16px;
+  }
+}

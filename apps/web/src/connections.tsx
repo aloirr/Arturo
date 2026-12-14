@@ -137,6 +137,10 @@ export function Connections({
             Simulações locais liberadas
           </li>
           <li>
+            <CircleCheck />
+            Modelo offline opcional no Estúdio
+          </li>
+          <li>
             <LockKeyhole />
             Envio a provedores bloqueado
           </li>
@@ -146,8 +150,8 @@ export function Connections({
           </li>
         </ul>
         <p>
-          O uso após o limite do plano pode consumir créditos. As cotas da visão geral são
-          ilustrativas.
+          A verificação de login não libera uso externo. Após o limite do plano, pode haver consumo
+          de créditos. As cotas da visão geral são ilustrativas.
         </p>
       </section>
     </div>
