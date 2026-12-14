@@ -153,7 +153,9 @@ export async function checkBrowser({ origin, fingerprint }, account, second, fol
     await expect(task).toBeFocused();
     await expect(page.locator(".flow li")).toHaveCount(3);
     await expect(page.locator(".flow li").first()).toContainText("DeepSeek");
-    await task.fill("Comparar os prazos médios de entrega");
+    await task.fill(
+      "Comparar os prazos médios de entrega e as quantidades disponíveis por fornecedor",
+    );
     await button("Executar").click();
     await button("Pausar").click();
     await button("Continuar").waitFor();
@@ -168,6 +170,20 @@ export async function checkBrowser({ origin, fingerprint }, account, second, fol
       [1920, 1080],
     ]) {
       await page.setViewportSize({ width, height });
+      if (width === 390) {
+        const edges = await page.locator(".composer, .live, .flow").evaluateAll((panels) =>
+          panels.map((panel) => {
+            const { left, right } = panel.getBoundingClientRect();
+            return [left, right];
+          }),
+        );
+        expect(edges).toHaveLength(3);
+        expect(edges[0]).toEqual(edges[2]);
+        expect(edges[1]).toEqual(edges[2]);
+        expect(edges[0][0]).toBeGreaterThan(0);
+        expect(edges[0][1]).toBeLessThan(width);
+        await expect(page.locator(".taskname button")).toHaveCSS("text-overflow", "ellipsis");
+      }
       if (await menu.isVisible()) {
         await menu.click();
         await expect(button("Nova tarefa")).toBeFocused();
@@ -234,9 +250,28 @@ export async function checkBrowser({ origin, fingerprint }, account, second, fol
     await expect(page.getByRole("alert")).toContainText("Copie o rascunho");
     await button("Salvar caderno").click();
     await expect(page.getByRole("alert")).toContainText("outra aba");
-    page.once("dialog", (dialog) => dialog.accept());
-    await button("Atualizar").click();
+    const response = Promise.withResolvers();
+    const endpoint = `${origin}/v1/studio`;
+    await page.route(
+      endpoint,
+      async (route) => {
+        await response.promise;
+        await route.continue();
+      },
+      { times: 1 },
+    );
+    try {
+      page.once("dialog", (dialog) => dialog.accept());
+      await Promise.all([page.waitForRequest(endpoint), button("Atualizar").click()]);
+      await expect(button("Atualizando…")).toBeDisabled();
+      await expect(note).toBeDisabled();
+      await expect(project).toBeDisabled();
+      await expect(button("Salvar caderno")).toBeDisabled();
+    } finally {
+      response.resolve();
+    }
     await expect(note).toHaveValue(otherText);
+    await expect(note).toBeEditable();
     await project.selectOption("Meu projeto");
     await expect(note).toHaveValue(text);
     await note.fill(draft);

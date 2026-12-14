@@ -221,7 +221,7 @@ async function exercise(cluster) {
     done("revisão, web, migrações, modo de operação e cadastro fechado");
     await checkBrowser(gateway, account, second, evidence);
     done("HTTPS, teclado, temas, Maestro, Caderno, pausa e saída");
-    done("recuperação de rascunho, conflito de revisão e isolamento entre contas");
+    done("recuperação de rascunho, conflito, atualização lenta e isolamento entre contas");
     await cluster.sql("INSERT INTO versions VALUES (99999)");
     await checkHealth(server.port, origin, false);
     assert.throws(migrate, /Falha na migração/);
