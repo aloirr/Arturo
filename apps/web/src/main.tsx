@@ -1,3 +1,4 @@
+import { Connections } from "./connections";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -475,10 +476,15 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
   );
   const views: Record<string, ReactNode> = {
     Agentes: (
-      <>
-        <Cards open={open} />
-        <p>As cotas são ilustrativas. Nenhuma conta está conectada.</p>
-      </>
+      <Connections
+        username={username}
+        leave={leave}
+        select={(name) => {
+          pick("Manual");
+          select(name);
+          go(overview);
+        }}
+      />
     ),
     Equipes: (
       <section className="card pad">

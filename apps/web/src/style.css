@@ -1223,3 +1223,153 @@ dialog .primary,
 .pad .choice {
   margin-top: 18px;
 }
+
+.connections {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(285px, 31.95%);
+  align-items: start;
+  gap: var(--gap);
+}
+.connections section {
+  padding: var(--pad);
+  min-width: 0;
+}
+.connections h2 {
+  font-size: 20px;
+}
+.connections p {
+  margin: 6px 0 20px;
+  color: var(--text);
+}
+.linksBox article {
+  border-top: 1px solid var(--line);
+  padding: 22px 0;
+}
+.linksBox article:last-child {
+  padding-bottom: 0;
+}
+.identity,
+.probeLine,
+.probeLine span,
+.inactive,
+.costBox li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.identity h3 {
+  font-size: 16px;
+  font-weight: 650;
+}
+.identity div span,
+.inactive,
+.probe details,
+.costBox p:last-child {
+  font-size: 13px;
+  color: var(--text);
+}
+.identity button {
+  margin-left: auto;
+  color: var(--blue);
+  min-height: 42px;
+  padding: 0 8px;
+  gap: 4px;
+}
+.identity button svg,
+.inactive svg,
+.probe button svg,
+.costBox li svg {
+  width: 16px;
+  height: 16px;
+}
+.inactive {
+  margin: 14px 0 0 56px;
+  gap: 7px;
+}
+.probe {
+  margin-top: 18px;
+  border-radius: 14px;
+  padding: 16px;
+  background: var(--bg);
+}
+.probeLine {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-weight: 550;
+  font-size: 13px;
+}
+.probeLine span svg {
+  color: var(--blue);
+}
+.probeLine button {
+  height: 39px;
+  padding: 0 14px;
+}
+.probe details {
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+.probe summary {
+  color: var(--blue);
+  cursor: pointer;
+  font-weight: 550;
+  padding: 4px 0;
+}
+.probe details p {
+  margin: 8px 0 0;
+}
+.costBox .shield {
+  display: grid;
+  place-items: center;
+  background: var(--mint);
+  color: var(--green);
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  margin-bottom: 16px;
+}
+.costBox .shield svg {
+  width: 25px;
+  height: 25px;
+}
+.costBox ul {
+  padding: 18px 0;
+  display: grid;
+  gap: 16px;
+  border-block: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 500;
+}
+.costBox li svg {
+  color: var(--text);
+}
+.costBox li:first-child svg {
+  color: var(--green);
+}
+.costBox p:last-child {
+  margin: 18px 0 0;
+}
+@media (max-width: 1100px) {
+  .connections {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 530px) {
+  .identity {
+    gap: 9px;
+  }
+  .identity button {
+    padding: 0;
+    font-size: 13px;
+  }
+  .identity div span,
+  .inactive {
+    font-size: 12px;
+  }
+  .inactive {
+    margin-left: 0;
+  }
+  .probeLine button {
+    width: 100%;
+  }
+}
