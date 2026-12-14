@@ -1,6 +1,14 @@
 import { z } from "zod";
 export const providers = ["Claude", "ChatGPT", "Gemini"] as const;
-export const agent = z.enum(providers);
+export const catalog = [
+  ...providers,
+  "Grok",
+  "DeepSeek",
+  "Manus",
+  "Mistral",
+  "Perplexity",
+] as const;
+export const agent = z.enum(catalog);
 export type Agent = z.infer<typeof agent>;
 export const modes = ["Equipe de agentes", "Automático", "Manual", "Econômico"] as const;
 export const request = z.strictObject({
@@ -41,8 +49,14 @@ export type Task = Omit<z.infer<typeof newTask>, "route"> & {
   progress: number;
   paused: boolean;
   createdAt?: string;
+  orchestration?: { profile: string; models: string[] };
 };
-export type Workspace = { username: string; projects: string[]; jobs: Task[] };
+export type Workspace = {
+  username: string;
+  projects: string[];
+  jobs: Task[];
+  maestro?: Saved | null;
+};
 
 export const diagnostic = z.strictObject({
   status: z.enum(["disabled", "chatgpt", "other", "signedOut", "unavailable", "unknown"]),
@@ -51,3 +65,61 @@ export const diagnostic = z.strictObject({
 });
 export type Diagnostic = z.infer<typeof diagnostic>;
 export const checkConnection = z.strictObject({});
+
+export const modelOptions = {
+  ChatGPT: ["GPT-6.3 Astra", "GPT-6.2 Sol", "GPT-6 Luna"],
+  Claude: ["Opus 5.5", "Sonnet 5.5", "Haiku 5.5"],
+  Gemini: ["Gemini 4 Carbon", "Gemini 4 Neon", "Gemini 4 Hydrogen"],
+  Grok: ["Grok 4.7", "Grok 4.6"],
+  DeepSeek: ["DeepSeek V4 Pro", "DeepSeek Flash"],
+  Manus: ["Padrão do Manus"],
+  Mistral: ["Mistral Large 4", "Mistral Small 4"],
+  Perplexity: ["Sonar", "GLM 5.3"],
+} satisfies Record<Agent, string[]>;
+export const profileNames = [
+  "Desenvolver um software",
+  "Criação e manutenção de branding",
+  "Consultoria acadêmica",
+  "Consultoria jurídica",
+  "Projeto de negócio",
+  "Análise de dados",
+  "Marketing e conteúdo",
+  "Pesquisa de mercado",
+  "Operações e processos",
+] as const;
+export const accountId = z.union([z.literal("default"), z.uuid()]);
+export const preferences = z.strictObject({
+  profile: z.enum(profileNames),
+  primary: z.union([z.literal("auto"), accountId]),
+  models: z
+    .record(agent, z.string())
+    .refine((record) =>
+      catalog.every((a) => record[a] === "Automático" || modelOptions[a].includes(record[a])),
+    ),
+});
+export type Preferences = z.infer<typeof preferences>;
+export const maestroAction = z.discriminatedUnion("action", [
+  z.strictObject({ action: z.literal("list") }),
+  z.strictObject({
+    action: z.literal("add"),
+    provider: agent,
+    label: z
+      .string()
+      .trim()
+      .min(1)
+      .max(32)
+      .regex(/^[\p{L}\p{N} ._-]+$/u),
+  }),
+  z.strictObject({ action: z.literal("remove"), id: z.uuid() }),
+  z.strictObject({ action: z.literal("check"), id: accountId }),
+  z.strictObject({ action: z.literal("save"), preferences, account: accountId }),
+]);
+export type MaestroAction = z.infer<typeof maestroAction>;
+export type Link = { id: string; provider: Agent; label: string };
+export type Saved = { preferences: Preferences; account: string; provider: Agent };
+export type MaestroState = {
+  accounts: Link[];
+  enabled: Agent[];
+  saved: Saved | null;
+  verified?: string;
+};

@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
-import { isAbsolute } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { homedir } from "node:os";
-import type { Diagnostic } from "@arturo/contracts";
+import type { Diagnostic, Link } from "@arturo/contracts";
 
 type Status = Diagnostic["status"];
 export type Probe = { username: string; check: () => Promise<Status> };
@@ -41,5 +41,77 @@ export function configuredProbe(env: NodeJS.ProcessEnv): Probe | undefined {
           },
         );
       }),
+  };
+}
+
+export type AccountProbe = {
+  username: string;
+  enabled: Link["provider"][];
+  check: (account: Link) => Promise<boolean>;
+};
+
+export function claudeSignedIn(code: number, output: string, dir: string) {
+  if (code !== 0) return false;
+  try {
+    const data = JSON.parse(output);
+    return (
+      data.loggedIn === true &&
+      data.authMethod === "claude.ai" &&
+      data.configDirectory === dir &&
+      (data.loginExpiresAt == null || Date.parse(data.loginExpiresAt) > Date.now())
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function accountProbe(env: NodeJS.ProcessEnv): AccountProbe | undefined {
+  const username = env.ARTURO_MAESTRO_USER ?? env.ARTURO_CODEX_USER;
+  if (!username || env.CI || env.CODEX_THREAD_ID || env.CODEX_CI) return;
+  const bins = { ChatGPT: env.ARTURO_CODEX_BIN, Claude: env.ARTURO_CLAUDE_BIN };
+  const enabled = (["ChatGPT", "Claude"] as const).filter((a) => isAbsolute(bins[a] ?? ""));
+  const home = homedir();
+  return {
+    username,
+    enabled,
+    async check({ provider, id }) {
+      if (
+        (provider !== "ChatGPT" && provider !== "Claude") ||
+        !enabled.includes(provider) ||
+        !/^[0-9a-f-]{36}$/.test(id)
+      )
+        return false;
+      const binary = bins[provider];
+      if (!binary) return false;
+      const dir = join(home, ".local/share/arturo/profiles", id);
+      const claude = provider === "Claude";
+      return new Promise<boolean>((done) => {
+        execFile(
+          binary,
+          claude ? ["auth", "status"] : ["login", "status"],
+          {
+            cwd: home,
+            shell: false,
+            timeout: 5000,
+            killSignal: "SIGKILL",
+            maxBuffer: 8192,
+            env: {
+              HOME: home,
+              LANG: "C",
+              PATH: "/usr/local/bin:/usr/bin:/bin",
+              [claude ? "CLAUDE_CONFIG_DIR" : "CODEX_HOME"]: dir,
+            },
+          },
+          (err, out, warning) => {
+            if (err) return done(false);
+            done(
+              claude
+                ? claudeSignedIn(0, out, dir)
+                : classify(0, [out, warning].join("\n")) === "chatgpt",
+            );
+          },
+        );
+      });
+    },
   };
 }

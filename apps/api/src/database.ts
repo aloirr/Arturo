@@ -1,15 +1,19 @@
 import { readFile } from "node:fs/promises";
 import { PGlite, type Transaction } from "@electric-sql/pglite";
-import type { Task, Workspace } from "@arturo/contracts";
+import type { Task, Workspace, Saved } from "@arturo/contracts";
 
 export async function database(directory?: string) {
   const db = new PGlite(directory);
   try {
     await db.transaction(async (tx) => {
       await tx.exec("CREATE TABLE IF NOT EXISTS versions(version integer PRIMARY KEY)");
-      if (!(await tx.query("SELECT version FROM versions WHERE version=1")).rows.length) {
-        await tx.exec(await readFile(new URL("./001-personal.sql", import.meta.url), "utf8"));
-        await tx.exec("INSERT INTO versions VALUES (1)");
+      for (const [index, file] of ["001-personal.sql", "002-maestro.sql"].entries()) {
+        if (
+          (await tx.query("SELECT version FROM versions WHERE version=$1", [index + 1])).rows.length
+        )
+          continue;
+        await tx.exec(await readFile(new URL(file, import.meta.url), "utf8"));
+        await tx.query("INSERT INTO versions VALUES ($1)", [index + 1]);
       }
     });
     return db;
@@ -25,6 +29,9 @@ export async function restrict(tx: Transaction, owner: string) {
 }
 // Uma simulação leva 20 segundos. Derivar o avanço evita gravar eventos a cada quadro.
 const progressSQL = `least(100,progress+coalesce(greatest(0,floor(extract(epoch from (now()-started_at))*5)),0))::integer`;
+export async function savedMaestro(tx: Transaction) {
+  return (await tx.query<{ config: Saved }>("SELECT config FROM maestro")).rows[0]?.config ?? null;
+}
 export async function snapshot(tx: Transaction, username: string): Promise<Workspace> {
   const projects = (
     await tx.query<{ name: string }>("SELECT name FROM projects ORDER BY created_at DESC,id")
@@ -46,7 +53,7 @@ export async function snapshot(tx: Transaction, username: string): Promise<Works
     ...rest,
     createdAt: created_at.toISOString(),
   }));
-  return { username, projects, jobs };
+  return { username, projects, jobs, maestro: await savedMaestro(tx) };
 }
 export async function setPaused(tx: Transaction, id: string, paused: boolean) {
   return (

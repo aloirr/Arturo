@@ -1,3 +1,5 @@
+import { maestro } from "./maestro";
+import type { AccountProbe } from "./connections";
 import type { Probe } from "./connections";
 import { readFile } from "node:fs/promises";
 import cookie from "@fastify/cookie";
@@ -24,6 +26,7 @@ export async function personal(
   port: number,
   directory?: string,
   probe?: Probe,
+  profiles?: AccountProbe,
 ) {
   const db = await database(directory);
   app.addHook("onClose", async () => {
@@ -118,6 +121,7 @@ export async function personal(
       checking = false;
     }
   });
+  await maestro(app, db, key, probe, profiles);
   async function workspace(req: FastifyRequest, res: FastifyReply) {
     const user = await session(db, token(req));
     if (
@@ -139,7 +143,7 @@ export async function personal(
         if (!created.rows.length)
           return { status: 409, message: "Já existe um projeto com esse nome." };
       } else {
-        const { jobs } = await snapshot(tx, user.username);
+        const { jobs, maestro: preset } = await snapshot(tx, user.username);
         const running = jobs.find((job) => !job.paused && job.progress < 100);
         const busy = { status: 409, message: "Pause a tarefa atual antes de continuar." };
         if (req.routeOptions.url === "/v1/tasks") {
@@ -171,6 +175,12 @@ export async function personal(
                 mode: input.mode,
                 agents: input.agents,
                 attachment,
+                orchestration: preset
+                  ? {
+                      profile: preset.preferences.profile,
+                      models: input.agents.map((a) => preset.preferences.models[a]),
+                    }
+                  : undefined,
               }),
               project,
             ],
