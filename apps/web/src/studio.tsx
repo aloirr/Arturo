@@ -14,7 +14,14 @@ import {
   Workflow,
 } from "lucide-react";
 import type { Studio, Run, Phase, StudioAction } from "@arturo/contracts";
-import { service, localRequest, LocalError, errorText } from "./account";
+import {
+  service,
+  localRequest,
+  LocalError,
+  errorText,
+  discardDraft,
+  type NoteMemory,
+} from "./account";
 
 const captions: Record<Phase, string> = {
   queued: "Na fila",
@@ -60,9 +67,9 @@ export function StudioPage({
   select,
   username,
   leave,
-  onDraft,
+  draft,
 }: {
-  onDraft: (value: boolean) => void;
+  draft?: NoteMemory;
   project: string;
   projects: string[];
   select: (project: string) => void;
@@ -95,9 +102,25 @@ export function StudioPage({
     try {
       const result = await localRequest<Studio>("studio", action, username);
       if (ticket !== serial.current) return;
-      if (reloadNote || !data || action.action === "note") {
+      const saved = draft?.current;
+      warn("");
+      if (
+        !data &&
+        !reloadNote &&
+        saved &&
+        saved.username === username &&
+        saved.project === project &&
+        saved.text !== result.note
+      ) {
+        write(saved.text);
+        version(saved.revision);
+        if (saved.revision === result.revision)
+          tell("Rascunho recuperado. Salve para confirmar a edição.");
+        else warn("O caderno mudou. Copie o rascunho recuperado antes de atualizar.");
+      } else if (reloadNote || !data || action.action === "note") {
         write(result.note);
         version(result.revision);
+        tell("");
       }
       if (action.action === "note") tell("Caderno salvo.");
       if (action.action === "create") {
@@ -111,7 +134,6 @@ export function StudioPage({
         result.runs = data.runs.map((r) => byId.get(r.id) ?? r);
       }
       set(result);
-      warn("");
     } catch (e) {
       if (ticket === serial.current) {
         if (e instanceof LocalError && e.status === 401) leave?.();
@@ -147,15 +169,9 @@ export function StudioPage({
     current && submit({ action: "control", project, id: current.id, operation });
   const dirty = !!data && note !== data.note;
   useEffect(() => {
-    if (!dirty) return;
-    onDraft(true);
-    const protect = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", protect);
-    return () => {
-      onDraft(false);
-      window.removeEventListener("beforeunload", protect);
-    };
-  }, [dirty, onDraft]);
+    if (draft && username && data)
+      draft.current = dirty ? { username, project, revision, text: note } : null;
+  }, [draft, username, data, dirty, project, revision, note]);
   function start() {
     if (!data?.engine || busy || !prompt.trim()) return;
     const at = schedule ? new Date(schedule) : null;
@@ -180,15 +196,7 @@ export function StudioPage({
       value={project}
       disabled={busy}
       onChange={(e) => {
-        if (
-          !(prompt || schedule || (data && dirty)) ||
-          confirm(
-            service
-              ? "Descartar as alterações no caderno?"
-              : "Descartar o pedido, o horário e as mudanças não salvas no caderno?",
-          )
-        )
-          select(e.target.value);
+        if (discardDraft(draft, !!(prompt || schedule))) select(e.target.value);
       }}
     >
       {projects.map((p) => (
@@ -202,7 +210,7 @@ export function StudioPage({
       <button
         type="button"
         onClick={() => {
-          if (!data || !dirty || confirm("Descartar a edição e carregar o caderno salvo?"))
+          if (!draft?.current || confirm("Descartar a edição e carregar o caderno salvo?"))
             void submit({ action: "read", project }, true);
         }}
       >
@@ -244,7 +252,7 @@ export function StudioPage({
         <button
           type="button"
           className="saveNote"
-          disabled={!data || busy || !dirty}
+          disabled={busy || !dirty}
           onClick={() => submit({ action: "note", project, text: note, revision })}
         >
           {busy ? "Salvando…" : "Salvar caderno"}
@@ -346,7 +354,7 @@ export function StudioPage({
           {schedule && (
             <p>Horário do dispositivo. O servidor precisa estar ligado para executar no horário.</p>
           )}
-          {memory && data && dirty && <p>Salve as mudanças no Caderno antes de executar.</p>}
+          {memory && dirty && <p>Salve as mudanças no Caderno antes de executar.</p>}
           {failure}
         </section>
         <section className="card result">

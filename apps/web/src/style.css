@@ -19,7 +19,7 @@
   --line: #e2e7ef;
   --blue: #245bf6;
   --hover: #edf3ff;
-  --green: #048362;
+  --green: #007759;
   --mint: #e9faf3;
   --nav: 235px;
   --gap: 22px;
@@ -73,7 +73,7 @@ button:focus-visible,
 select:focus-visible,
 input:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid #719aff;
+  outline: 3px solid var(--blue);
   outline-offset: 2px;
 }
 svg:not(.wave) {
@@ -457,9 +457,6 @@ textarea::placeholder {
 .composer:focus-within {
   border-color: #8eafff;
   box-shadow: 0 0 0 3px #2b63ff0d;
-}
-textarea:focus-visible {
-  outline: none;
 }
 .composer footer {
   gap: 10px;
@@ -1581,8 +1578,12 @@ dialog .primary,
     padding: 0 9px;
     font-size: 12px;
   }
-  .recommend small {
+  .recommend small span {
     display: none;
+  }
+  .recommend small {
+    padding: 4px 6px;
+    text-transform: capitalize;
   }
   .recommend > div {
     font-size: 12px;
@@ -1590,9 +1591,6 @@ dialog .primary,
   }
   .recommend b {
     min-width: 65px;
-  }
-  .recommend > div:first-of-type b {
-    color: var(--blue);
   }
   .maestro select,
   .maestro input {
@@ -1738,7 +1736,6 @@ dialog .primary,
   color: var(--blue);
 }
 .studio .saveNote {
-  margin-top: 12px;
   width: 100%;
 }
 .studio .phase {
@@ -1866,7 +1863,6 @@ dialog .primary,
   align-items: center;
   margin-top: 14px;
 }
-.studio .noteActions .saveNote,
 .studio .noteActions p {
   margin: 0;
 }

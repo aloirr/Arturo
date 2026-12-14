@@ -1,10 +1,23 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ArrowRight, ShieldCheck, Eye, EyeOff } from "lucide-react";
 import { credentials, type Workspace } from "@arturo/contracts";
 import { Logo } from "./agents";
 
 export const service = document.documentElement.dataset.arturo === "service";
 const allowRegistration = !service || document.documentElement.dataset.registration === "open";
+
+type Draft = { username: string; project: string; revision: number; text: string };
+export type NoteMemory = RefObject<Draft | null>;
+
+export function discardDraft(draft?: NoteMemory, hasRequest = false) {
+  if (!draft?.current && !hasRequest) return true;
+  const message = hasRequest
+    ? "Descartar o pedido, o horário e as mudanças não salvas no caderno?"
+    : "Descartar as alterações no caderno?";
+  if (!confirm(message)) return false;
+  if (draft) draft.current = null;
+  return true;
+}
 
 export class LocalError extends Error {
   constructor(
@@ -39,29 +52,44 @@ export const errorText = (err: unknown) =>
 export function Account({
   children,
 }: {
-  children: (data: Workspace, leave: () => void) => ReactNode;
+  children: (data: Workspace, leave: () => void, draft: NoteMemory) => ReactNode;
 }) {
   const [data, setData] = useState<Workspace>();
+  // A memória da aba sobrevive à expiração da sessão, sem gravar o texto no navegador.
+  const draft = useRef<Draft | null>(null);
   const [loading, load] = useState(true);
   const [register, setRegister] = useState(false);
   const [busy, wait] = useState(false);
   const [error, warn] = useState("");
   const [visible, reveal] = useState(false);
   useEffect(() => {
+    const protect = (event: BeforeUnloadEvent) => {
+      if (draft.current) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", protect);
     localRequest<Workspace>("workspace")
       .then(setData)
       .catch((e) => {
         if (!(e instanceof LocalError && e.status === 401)) warn(errorText(e));
       })
       .finally(() => load(false));
+    return () => window.removeEventListener("beforeunload", protect);
   }, []);
   if (data)
-    return children(data, () => {
-      setData(undefined);
-      setRegister(false);
-      warn("");
-      reveal(false);
-    });
+    return children(
+      data,
+      () => {
+        setData(undefined);
+        setRegister(false);
+        warn(
+          draft.current
+            ? "Sessão encerrada. Entre com a mesma conta para recuperar o rascunho nesta aba."
+            : "",
+        );
+        reveal(false);
+      },
+      draft,
+    );
   const action = register ? "Criar conta" : "Entrar";
   return (
     <main className="app auth">
@@ -109,7 +137,20 @@ export function Account({
               warn("");
               try {
                 await localRequest(register ? "register" : "login", input.data);
-                setData(await localRequest<Workspace>("workspace", undefined, input.data.username));
+                const next = await localRequest<Workspace>(
+                  "workspace",
+                  undefined,
+                  input.data.username,
+                );
+                const saved = draft.current;
+                if (
+                  saved &&
+                  (register ||
+                    saved.username !== next.username ||
+                    !next.projects.includes(saved.project))
+                )
+                  draft.current = null;
+                setData(next);
               } catch (err) {
                 warn(errorText(err));
               } finally {

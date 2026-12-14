@@ -134,15 +134,17 @@ export function Connections({
         <h2>Proteção de custos</h2>
         {!service && <p>Somente assinaturas existentes</p>}
         <ul>
-          <li>
-            <CircleCheck />
-            {service ? "Simulações no Arturo" : "Simulações locais liberadas"}
-          </li>
           {!service && (
-            <li>
-              <CircleCheck />
-              Modelo offline opcional no Estúdio
-            </li>
+            <>
+              <li>
+                <CircleCheck />
+                Simulações locais liberadas
+              </li>
+              <li>
+                <CircleCheck />
+                Modelo offline opcional no Estúdio
+              </li>
+            </>
           )}
           <li>
             <LockKeyhole />
@@ -154,9 +156,9 @@ export function Connections({
           </li>
         </ul>
         <p>
-          {service
-            ? "As cotas da visão geral são ilustrativas."
-            : "A verificação de login não libera uso externo. Após o limite do plano, pode haver consumo de créditos. As cotas da visão geral são ilustrativas."}
+          {!service &&
+            "A verificação de login não libera uso externo. Após o limite do plano, pode haver consumo de créditos. "}
+          As cotas da visão geral são ilustrativas.
         </p>
       </section>
     </div>

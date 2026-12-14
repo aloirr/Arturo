@@ -259,7 +259,11 @@ export function Maestro({
           <Mark name={name} />
           <b>{name}</b>
           <span>{role}</span>
-          {!i && <small>Sugestão principal</small>}
+          {!i && (
+            <small>
+              <span>Sugestão </span>principal
+            </small>
+          )}
         </div>
       ))}
       {index === 3 && <p>Um advogado deve validar a legislação, a jurisdição e a minuta.</p>}

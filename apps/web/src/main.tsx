@@ -56,7 +56,15 @@ import {
   example,
   type Job,
 } from "./scenario";
-import { Account, service, localRequest, LocalError, errorText } from "./account";
+import {
+  Account,
+  service,
+  localRequest,
+  LocalError,
+  errorText,
+  discardDraft,
+  type NoteMemory,
+} from "./account";
 import type { Workspace } from "@arturo/contracts";
 import "./style.css";
 
@@ -87,7 +95,15 @@ function Row({ children, action }: { children: ReactNode; action?: () => void })
     <div className="row item">{children}</div>
   );
 }
-function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
+function App({
+  local,
+  leave,
+  draft,
+}: {
+  local?: Workspace;
+  leave?: () => void;
+  draft?: NoteMemory;
+}) {
   const [busy, wait] = useState(false);
   const [failure, report] = useState("");
   const revision = useRef(0);
@@ -95,8 +111,7 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
   const requestId = useRef({ input: "", id: "" });
   const initials = local?.username.slice(0, 2).toUpperCase() ?? "DE";
   const username = local?.username;
-  const [unsavedNote, setUnsavedNote] = useState(false);
-  const [page, navigate] = useState<string>(overview);
+  const [page, navigate] = useState<string>(() => (draft?.current ? studioTitle : overview));
   const [drawer, show] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLElement>(null);
@@ -124,7 +139,11 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
   const [settings, setSettings] = useState(defaults);
   const [projects, setProjects] = useState(local?.projects ?? initialProjects);
   const [project, setProject] = useState(
-    local?.jobs[0]?.project ?? local?.projects[0] ?? initialProjects[0],
+    () =>
+      draft?.current?.project ??
+      local?.jobs[0]?.project ??
+      local?.projects[0] ??
+      initialProjects[0],
   );
   const [prompt, write] = useState("");
   const [attachment, attach] = useState("");
@@ -203,8 +222,7 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
   }, [running, username, leave]);
   const close = () => open("");
   const go = (name: string) => {
-    if (name !== page && unsavedNote && !confirm("Descartar as alterações no caderno?"))
-      return false;
+    if (name !== page && !discardDraft(draft)) return false;
     navigate(name);
     show(false);
     close();
@@ -315,7 +333,7 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
       <div className="row">
         <h2>
           <Workflow />
-          Fluxo de trabalho
+          {service ? "Próxima tarefa" : "Fluxo de trabalho"}
         </h2>
         <button
           type="button"
@@ -504,7 +522,7 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
     [studioTitle]: (
       <StudioPage
         key={project}
-        onDraft={setUnsavedNote}
+        draft={draft}
         username={username}
         leave={leave}
         project={project}
@@ -1023,7 +1041,11 @@ const root = document.getElementById("root");
 if (root)
   createRoot(root).render(
     service || document.documentElement.dataset.arturo === "local" ? (
-      <Account>{(data, leave) => <App key={data.username} local={data} leave={leave} />}</Account>
+      <Account>
+        {(data, leave, draft) => (
+          <App key={data.username} local={data} leave={leave} draft={draft} />
+        )}
+      </Account>
     ) : (
       <App />
     ),
