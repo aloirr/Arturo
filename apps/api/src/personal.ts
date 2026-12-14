@@ -1,7 +1,16 @@
+import type { Probe } from "./connections";
 import { readFile } from "node:fs/promises";
 import cookie from "@fastify/cookie";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { credentials, newProject, newTask, taskId } from "@arturo/contracts";
+import {
+  type Diagnostic,
+  diagnostic,
+  checkConnection,
+  credentials,
+  newProject,
+  newTask,
+  taskId,
+} from "@arturo/contracts";
 import { evaluate } from "@arturo/policies";
 import { authenticate, digest, issue, session } from "./auth";
 import { database, restrict, setPaused, snapshot } from "./database";
@@ -10,7 +19,12 @@ const key = "arturo_session";
 const invalid = { message: "Revise os dados informados." };
 const forbidden = { message: "Entre novamente para acessar este espaço." };
 const token = (req: FastifyRequest) => req.cookies[key] ?? "";
-export async function personal(app: FastifyInstance, port: number, directory?: string) {
+export async function personal(
+  app: FastifyInstance,
+  port: number,
+  directory?: string,
+  probe?: Probe,
+) {
   const db = await database(directory);
   app.addHook("onClose", async () => {
     await db.close();
@@ -59,14 +73,12 @@ export async function personal(app: FastifyInstance, port: number, directory?: s
       const { username, password } = parsed.data;
       const account = await authenticate(db, username, password, action === "register");
       if (!account)
-        return res
-          .code(401)
-          .send({
-            message:
-              action === "register"
-                ? "Nome indisponível. Escolha outro."
-                : "Usuário ou senha inválidos.",
-          });
+        return res.code(401).send({
+          message:
+            action === "register"
+              ? "Nome indisponível. Escolha outro."
+              : "Usuário ou senha inválidos.",
+        });
       const raw = await issue(db, account.id, token(req));
       res.setCookie(key, raw, { httpOnly: true, sameSite: "strict", path: "/v1", maxAge: 43200 });
       return { username };
@@ -76,6 +88,35 @@ export async function personal(app: FastifyInstance, port: number, directory?: s
     await db.query("DELETE FROM sessions WHERE digest=$1", [digest(token(req))]);
     res.clearCookie(key, { path: "/v1" });
     return { ok: true };
+  });
+  // A conta já precisa existir na inicialização. Um cadastro posterior não pode reivindicar a CLI.
+  const permittedId =
+    probe &&
+    (await db.query<{ id: string }>("SELECT id FROM accounts WHERE username=$1", [probe.username]))
+      .rows[0]?.id;
+  let checking = false;
+  let nextCheck = 0;
+  app.post("/v1/connections/codex", async (req, res) => {
+    const user = await session(db, token(req));
+    if (!user || user.username !== req.headers["x-arturo-user"])
+      return res.code(401).send(forbidden);
+    if (!checkConnection.safeParse(req.body).success) return res.code(400).send(invalid);
+    const report = (status: Diagnostic["status"]) =>
+      diagnostic.parse({ status, execution: false, quota: null });
+    if (!probe || user.id !== permittedId) return report("disabled");
+    if (checking || Date.now() < nextCheck)
+      return res
+        .code(429)
+        .send({ message: "Aguarde alguns segundos antes de verificar novamente." });
+    checking = true;
+    nextCheck = Date.now() + 5000;
+    try {
+      return report(await probe.check());
+    } catch {
+      return report("unavailable");
+    } finally {
+      checking = false;
+    }
   });
   async function workspace(req: FastifyRequest, res: FastifyReply) {
     const user = await session(db, token(req));

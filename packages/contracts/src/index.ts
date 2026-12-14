@@ -43,3 +43,11 @@ export type Task = Omit<z.infer<typeof newTask>, "route"> & {
   createdAt?: string;
 };
 export type Workspace = { username: string; projects: string[]; jobs: Task[] };
+
+export const diagnostic = z.strictObject({
+  status: z.enum(["disabled", "chatgpt", "other", "signedOut", "unavailable", "unknown"]),
+  execution: z.literal(false),
+  quota: z.null(),
+});
+export type Diagnostic = z.infer<typeof diagnostic>;
+export const checkConnection = z.strictObject({});

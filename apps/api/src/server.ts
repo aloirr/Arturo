@@ -1,3 +1,4 @@
+import { configuredProbe } from "./connections";
 import { mkdir } from "node:fs/promises";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
@@ -9,7 +10,7 @@ const dir = resolve(process.env.ARTURO_DATA ?? resolve(homedir(), ".local/share/
 process.umask(0o077);
 await mkdir(dir, { recursive: true, mode: 0o700 });
 const app = makeApp(true);
-await personal(app, port, resolve(dir, "postgres"));
+await personal(app, port, resolve(dir, "postgres"), configuredProbe(process.env));
 for (const signal of ["SIGTERM", "SIGINT"] as const)
   process.once(signal, async () => {
     await app.close();
