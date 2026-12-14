@@ -1,4 +1,4 @@
-import { request } from "@arturo/contracts";
+import { request, localWork } from "@arturo/contracts";
 // RN-CUSTO-001 e RN-CUSTO-008. Nenhum caminho real nesta versão.
 export function evaluate(input: unknown) {
   const parsed = request.safeParse(input);
@@ -12,4 +12,9 @@ export function evaluate(input: unknown) {
 export function percentage(value: number) {
   if (!Number.isFinite(value)) throw new Error("Progresso inválido");
   return Math.min(100, Math.max(0, Math.round(value)));
+}
+
+// A rota offline aceita somente o contrato fechado de geração local de texto.
+export function eligibleLocal(input: unknown, installed: boolean) {
+  return installed && localWork.safeParse(input).success;
 }

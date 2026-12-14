@@ -7,7 +7,11 @@ export async function database(directory?: string) {
   try {
     await db.transaction(async (tx) => {
       await tx.exec("CREATE TABLE IF NOT EXISTS versions(version integer PRIMARY KEY)");
-      for (const [index, file] of ["001-personal.sql", "002-maestro.sql"].entries()) {
+      for (const [index, file] of [
+        "001-personal.sql",
+        "002-maestro.sql",
+        "003-studio.sql",
+      ].entries()) {
         if (
           (await tx.query("SELECT version FROM versions WHERE version=$1", [index + 1])).rows.length
         )

@@ -123,3 +123,49 @@ export type MaestroState = {
   saved: Saved | null;
   verified?: string;
 };
+
+export const localWork = z.strictObject({
+  id: taskId,
+  project: projectName,
+  route: z.literal("offline"),
+  prompt: z.string().trim().min(1).max(1600),
+  mode: z.enum(["direct", "team"]),
+  memory: z.boolean(),
+  approval: z.boolean(),
+  schedule: z.iso.datetime().nullable(),
+});
+export const studioAction = z.discriminatedUnion("action", [
+  z.strictObject({ action: z.literal("read"), project: projectName }),
+  z.strictObject({
+    action: z.literal("note"),
+    project: projectName,
+    text: z.string().trim().max(2000),
+    revision: z.number().int().nonnegative(),
+  }),
+  z.strictObject({ action: z.literal("create"), work: localWork }),
+  z.strictObject({
+    action: z.literal("control"),
+    project: projectName,
+    id: taskId,
+    operation: z.enum(["pause", "resume", "cancel", "approve"]),
+  }),
+]);
+export type StudioAction = z.infer<typeof studioAction>;
+export type LocalWork = z.infer<typeof localWork>;
+export type Phase = "queued" | "running" | "paused" | "review" | "failed" | "done" | "cancelled";
+export type Piece = { role: string; body: string; engine: string; finished?: string };
+export type Run = LocalWork & {
+  phase: Phase;
+  created: string;
+  context: string;
+  profile?: string;
+  pieces: Piece[];
+  log: { at: string; event: string }[];
+};
+export type Studio = {
+  engine: string | null;
+  project: string;
+  note: string;
+  revision: number;
+  runs: Run[];
+};

@@ -2,9 +2,10 @@
   "name": "arturo",
   "private": true,
   "type": "module",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "packageManager": "pnpm@11.25.0",
   "scripts": {
+    "preparar:local": "python3 -I apps/api/src/prepare.py",
     "local": "pnpm build && pnpm api",
     "dev": "vite apps/web --port 3400",
     "api": "tsx apps/api/src/server.ts",
