@@ -25,3 +25,11 @@ O catálogo passou de três para oito opções. A galeria inclui nove imagens e 
 O Estúdio foi validado com o motor real em CPU e banco temporário. No pedido de teste 13 + 8, o modo direto produziu 21 e a equipe gerou plano, proposta, revisão e síntese usando o contexto salvo. O Chromium conferiu o fluxo com aprovação e download. A galeria inclui as duas capturas dessa prova. A suíte normal cobre o caso de falha parcial, retomada sem repetir trabalho concluído e bloqueio de outra conta.
 
 Os dados de execução são locais. Autenticação de fornecedores reais, troca entre provedores, execução de comandos pelo modelo, homologação em Safari físico, produto multiempresa, planos comerciais e produção continuam fora da entrega validada. A revisão final é registrada por SHA nos PRs. A governança, a marca e qualquer implantação continuam sujeitas às aprovações correspondentes.
+
+### Correções após a revisão de b700ed5
+
+A criação e a retomada consultam a mesma capacidade da fila. Datas inválidas não passam pelo contrato e o agendador não converte datas inválidas em SQL. Um trabalho interrompido sem processo ativo fica pausado. As consultas periódicas da tela solicitam apenas as tarefas em andamento. O preparo evita uma segunda leitura do modelo recém-baixado.
+
+O Estúdio confirma a troca de projeto quando há rascunho, direciona o foco ao resultado escolhido e diferencia o horário do dispositivo das datas exibidas em Manaus. O teste de navegador verifica o conteúdo da exportação e usa localidade brasileira. O PDF contém as capturas locais da revisão.
+
+A validação é exclusivamente local. Para comparar tempos, use o mesmo SHA, comando, versões, navegador, estado de dependências e escopo de testes. Meça o tempo de parede de pnpm check separado de instalação, espera de fila, envio ao GitHub e provas adicionais de inferência. Registre os resultados no PR final sem alterar o SHA avaliado. Não há referência histórica de Actions neste repositório para afirmar ganho relativo.

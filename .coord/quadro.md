@@ -30,3 +30,5 @@ T-0017 a T-0020 · RF-12 acrescentou cadastro de várias contas do mesmo fornece
 
 ## 0.6.0 · Estúdio local
 T-0021 a T-0024 · RF-13 a RF-17 e RN-CUSTO-009. Ver .coord/tarefas/T-0021.md. Versão pessoal em revisão. Sem habilitar envio externo, credenciais, faturamento ou produção.
+
+T-0025 a T-0028 · Revisão local da 0.6.0. RF-15, RN-UI-02 e RN-CUSTO-009. Correção de fila, proteção de rascunhos, acessibilidade e medições locais. Sem Actions. Ver .coord/tarefas/T-0025.md.

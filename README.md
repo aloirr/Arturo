@@ -9,7 +9,7 @@ Central pessoal de agentes em português. A versão local salva contas, projetos
 Enquanto a versão estiver em revisão, use o branch completo da série. Com Node 24 e pnpm 11.25, execute os comandos abaixo. Se baixou o ZIP, entre na pasta extraída e comece em `pnpm install`.
 
 ```sh
-git clone --branch agente/T-0024-gerente-projetos https://github.com/aloirr/Arturo.git
+git clone --branch agente/T-0028-gerente-projetos https://github.com/aloirr/Arturo.git
 cd Arturo
 git config core.hooksPath .githooks
 pnpm install --frozen-lockfile
