@@ -4,6 +4,10 @@
 
 Central pessoal de agentes em português. A versão local salva contas, projetos e histórico de simulações no computador que executa o servidor. Claude, ChatGPT e Gemini, suas cotas e o progresso são ilustrativos. Nenhuma solicitação sai para provedores de IA.
 
+## Serviço com PostgreSQL
+
+A [arquitetura Macuxi do Arturo](docs/decisoes/0006-macuxi.md) descreve a preparação do banco, o serviço em loopback, os testes e o pacote offline. A versão pessoal continua com a base local separada.
+
 ## Usar com uma conta local
 
 Enquanto a versão estiver em revisão, use o branch completo da série. Com Node 24 e pnpm 11.25, execute os comandos abaixo. Se baixou o ZIP, entre na pasta extraída e comece em `pnpm install`.
