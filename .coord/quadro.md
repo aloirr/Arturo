@@ -12,3 +12,8 @@ Um único executor técnico trabalhou por escopo. Os papéis dos commits não re
 T-0006 · gerente-projetos · Preparação para revisão pública em aloirr/Arturo.
 
 T-0007 · gerente-projetos · Repositório oficial em https://github.com/aloirr/Arturo.
+
+## v0.3.0 · espaço local
+T-0008 a T-0011 · Persistência, autenticação, painel, testes e documentação. Ver .coord/tarefas/T-0008.md. Sem serviços pagos ou execução real de IA.
+
+Os quatro lotes estão em revisão. Os critérios RF-04 a RF-06, RN-SEG-01 e RN-CUSTO-001 constam em docs/produto/escopo.md. Há cadastro local. Contas de provedores continuam fora do escopo desta entrega.

@@ -5,3 +5,9 @@ Escopo testado no Chromium local com dados fictícios. Suíte com 21 testes de d
 Revisão interna do autor para evitar informações duplicadas e distinguir simulação da operação real. Não houve cinco pareceres independentes. A validação de acessibilidade em leitor de tela, a aprovação de marca e as revisões independentes aplicáveis continuam pendentes. Esta entrega não representa homologação.
 
 O repositório público aloirr/Arturo recebe os lotes em revisão. A demonstração pública usa um perfil fictício. Não há implantação nem workflows do GitHub Actions.
+
+## Incremento v0.3.0 · revisão aberta
+
+A série T-0008 a T-0011 acrescenta conta local, banco embarcado e retomada de simulações. O teste de reinício usa um diretório temporário. A suíte inclui recusa de acesso entre contas, rotação e vencimento de sessão, custo, reenvio e navegação móvel. A simulação do hook de pré-envio recusou uma referência para main. O relatório por SHA acompanha os rascunhos.
+
+Revisões independentes de testes, redundâncias, UX, marca e engenharia permanecem pendentes. A aprovação do proprietário para marca e governança também está pendente. Nenhuma integração de IA foi habilitada. Para reverter sem apagar dados, seguir o ADR 0002.
