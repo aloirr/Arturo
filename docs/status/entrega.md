@@ -19,3 +19,9 @@ RF-07 e RN-UI-02 contam com galeria de dados sintéticos, validação dos arquiv
 ## v0.5.0 · Maestro
 
 O catálogo passou de três para oito opções. A galeria inclui nove imagens e PDF. Os testes usam CLIs fictícias, duas contas Claude, uma conta Codex e sessões do Arturo em banco temporário. A ampliação dos tipos no lote T-0017 exigiu a adaptação da interface no T-0018. Validar o conjunto completo no SHA da entrega. O servidor não enviou pedidos a provedores. Falta homologar contas reais em ambiente pessoal e verificar a experiência em Safari físico. Pareceres independentes de testes, redundâncias, UX, marca e engenharia, aceite da marca e autorização de governança seguem pendentes.
+
+## v0.6.0 · revisão de integração
+
+O Estúdio foi validado com o motor real em CPU e banco temporário. No pedido de teste 13 + 8, o modo direto produziu 21 e a equipe gerou plano, proposta, revisão e síntese usando o contexto salvo. O Chromium conferiu o fluxo com aprovação e download. A galeria inclui as duas capturas dessa prova. A suíte normal cobre o caso de falha parcial, retomada sem repetir trabalho concluído e bloqueio de outra conta.
+
+Os dados de execução são locais. Autenticação de fornecedores reais, troca entre provedores, execução de comandos pelo modelo, homologação em Safari físico, produto multiempresa, planos comerciais e produção continuam fora da entrega validada. A revisão final é registrada por SHA nos PRs. A governança, a marca e qualquer implantação continuam sujeitas às aprovações correspondentes.

@@ -16,3 +16,12 @@
 | RF-06 | Criar projeto, iniciar, sair, entrar e continuar pelo histórico sem tráfego externo | local.spec.ts |
 
 O trabalho futuro inclui executor isolado e conectores elegíveis. Antes de um conector real, verificar termos, custo, plano, privacidade e mecanismo oficial de bloqueio de cobrança. Não vincular credenciais do ambiente compartilhado. A memória exibida nesta etapa lista tarefas apenas do projeto escolhido.
+
+## Estúdio local
+
+| Critério | Evidência |
+|---|---|
+| RF-13 e RN-CUSTO-009 · inferência restrita a texto e sem fallback externo | studio.test.ts e smoke.ts |
+| RF-14 · memória separada por conta e projeto | studio.test.ts |
+| RF-15 e RF-16 · interrupção, fila, retomada de falha parcial e revisão concorrente | studio.test.ts e smoke.ts |
+| RF-17 · revisão, histórico, exportação e layout responsivo | studio.spec.ts e docs/telas |

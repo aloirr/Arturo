@@ -1,10 +1,18 @@
-# Arturo em telas · 0.5.0
+# Arturo em telas · 0.6.0
 
-[Ver as nove telas em um único PDF](arturo.pdf)
+[Ver as onze telas em um único PDF](arturo.pdf)
 
-Abra qualquer imagem para ampliar. No iPhone, se a prévia da conversa não carregar, abra esta galeria no Safari. Cada título também leva ao arquivo no GitHub, onde é possível baixar a imagem. A galeria é pública e usa dados fictícios de teste. Os agentes e as cotas são simulações.
+Abra qualquer imagem para ampliar. No iPhone, se a prévia da conversa não carregar, abra esta galeria no Safari. Cada título também leva ao arquivo no GitHub, onde é possível baixar a imagem. A galeria é pública e usa dados fictícios de teste. O Estúdio mostra uma inferência local real com um pedido de teste. Cotas e agentes externos são ilustrativos.
 
-[Maestro no celular](maestro-celular.png) · [Maestro](maestro.png) · [Celular](celular.png) · [Painel](painel.png) · [Conexões](conexoes.png) · [Conexões no celular](conexoes-celular.png) · [Acesso no celular](login-celular.png) · [Acesso no computador](login.png) · [Modo escuro](escuro.png)
+[Estúdio no celular](estudio-celular.png) · [Estúdio](estudio.png) · [Maestro no celular](maestro-celular.png) · [Maestro](maestro.png) · [Celular](celular.png) · [Painel](painel.png) · [Conexões](conexoes.png) · [Conexões no celular](conexoes-celular.png) · [Acesso no celular](login-celular.png) · [Acesso no computador](login.png) · [Modo escuro](escuro.png)
+
+## [Estúdio local no celular](estudio-celular.png)
+
+<img src="estudio-celular.png" alt="Estúdio local com a resposta do modelo em CPU e o Caderno do Maestro" width="390">
+
+## [Estúdio local no computador](estudio.png)
+
+![Inferência local, fila e controles para aprovar e exportar um resultado](estudio.png)
 
 ## [Configuração do Maestro no celular](maestro-celular.png)
 
