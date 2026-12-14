@@ -35,3 +35,7 @@ T-0025 a T-0028 · Revisão local da 0.6.0. RF-15, RN-UI-02 e RN-CUSTO-009. Corr
 
 ## Arquitetura Macuxi
 T-0029 a T-0031 · RF-18 e RN-SEG-02. PostgreSQL, saúde e pacote offline. Aceite em .coord/tarefas/T-0029.md.
+
+## Serviço e entrega offline · 0.7.0 em desenvolvimento
+
+T-0032 a T-0036 · RF-19 e RF-20, RN-SEG-03 e RN-ENT-01. Acesso por origem definida, interface do serviço, conferência offline da versão e recuperação local. [Critérios e responsáveis](tarefas/T-0032.md).
