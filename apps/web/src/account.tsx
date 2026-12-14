@@ -3,6 +3,9 @@ import { ArrowRight, ShieldCheck, Eye, EyeOff } from "lucide-react";
 import { credentials, type Workspace } from "@arturo/contracts";
 import { Logo } from "./agents";
 
+export const service = document.documentElement.dataset.arturo === "service";
+const allowRegistration = !service || document.documentElement.dataset.registration === "open";
+
 export class LocalError extends Error {
   constructor(
     message: string,
@@ -31,7 +34,7 @@ export async function localRequest<T>(path: string, body?: object, username?: st
 export const errorText = (err: unknown) =>
   err instanceof LocalError
     ? err.message
-    : "Sem resposta do servidor local. Confira a conexão e tente novamente.";
+    : "Sem resposta do Arturo. Confira a conexão e tente novamente.";
 
 export function Account({
   children,
@@ -66,7 +69,7 @@ export function Account({
         <div className="row">
           <Logo />
           <small>
-            <ShieldCheck /> Local
+            <ShieldCheck /> {service ? "Servidor" : "Local"}
           </small>
         </div>
         <svg className="score" viewBox="0 0 450 82" preserveAspectRatio="none" aria-hidden="true">
@@ -114,7 +117,13 @@ export function Account({
               }
             }}
           >
-            <h1>{register ? "Crie sua conta local" : "Acesse seu espaço"}</h1>
+            <h1>
+              {register
+                ? service
+                  ? "Crie sua conta"
+                  : "Crie sua conta local"
+                : "Acesse seu espaço"}
+            </h1>
             <p>
               {register
                 ? "Crie uma senha exclusiva para o Arturo."
@@ -158,22 +167,31 @@ export function Account({
               {busy ? "Aguarde…" : action}
               <ArrowRight />
             </button>
-            <button
-              className="link"
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setRegister(!register);
-                warn("");
-                reveal(false);
-              }}
-            >
-              {register ? "Já tenho conta" : "Criar conta local"}
-            </button>
+            {allowRegistration && (
+              <button
+                className="link"
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setRegister(!register);
+                  warn("");
+                  reveal(false);
+                }}
+              >
+                {register
+                  ? "Já tenho conta"
+                  : service
+                    ? "Criar conta no servidor"
+                    : "Criar conta local"}
+              </button>
+            )}
           </form>
         )}
       </section>
-      <small>Os dados ficam neste computador. As IAs são simuladas.</small>
+      <small>
+        {service ? "Seus dados ficam no servidor do Arturo." : "Os dados ficam neste computador."}{" "}
+        As IAs são simuladas.
+      </small>
     </main>
   );
 }

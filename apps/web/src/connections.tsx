@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { type Agent, type Diagnostic, diagnostic, catalog } from "@arturo/contracts";
 import { Mark } from "./agents";
-import { errorText, localRequest, LocalError } from "./account";
+import { service, errorText, localRequest, LocalError } from "./account";
 
 const labels: Record<Diagnostic["status"], string> = {
   disabled: "Diagnóstico desativado para esta conta",
@@ -63,13 +63,15 @@ export function Connections({
     <div className="connections">
       <section className="card linksBox">
         <div className="row">
-          <h2>Conexões</h2>
+          <h2>{service ? "Simulador" : "Conexões"}</h2>
           <button type="button" className="manage" onClick={manage}>
-            Gerir contas <ChevronRight />
+            {service ? "Montar equipe" : "Gerir contas"} <ChevronRight />
           </button>
         </div>
         <p>
-          Escolha um agente para simular uma tarefa ou confira o login do Codex neste computador.
+          {service
+            ? "Escolha um agente para a próxima simulação."
+            : "Escolha um agente para simular uma tarefa ou confira o login do Codex neste computador."}
         </p>
         {catalog.map((name) => (
           <article key={name}>
@@ -77,13 +79,13 @@ export function Connections({
               <Mark name={name} />
               <div>
                 <h3>{name}</h3>
-                <span>{vendors[name]}</span>
+                {(!service || name !== vendors[name]) && <span>{vendors[name]}</span>}
               </div>
               <button type="button" aria-label={`Simular com ${name}`} onClick={() => select(name)}>
                 Simular <ChevronRight />
               </button>
             </div>
-            {name === "ChatGPT" ? (
+            {service ? null : name === "ChatGPT" ? (
               <div className="probe">
                 <div className="probeLine">
                   <span role="status">
@@ -130,16 +132,18 @@ export function Connections({
           <ShieldCheck />
         </div>
         <h2>Proteção de custos</h2>
-        <p>Somente assinaturas existentes</p>
+        {!service && <p>Somente assinaturas existentes</p>}
         <ul>
           <li>
             <CircleCheck />
-            Simulações locais liberadas
+            {service ? "Simulações no Arturo" : "Simulações locais liberadas"}
           </li>
-          <li>
-            <CircleCheck />
-            Modelo offline opcional no Estúdio
-          </li>
+          {!service && (
+            <li>
+              <CircleCheck />
+              Modelo offline opcional no Estúdio
+            </li>
+          )}
           <li>
             <LockKeyhole />
             Envio a provedores bloqueado
@@ -150,8 +154,9 @@ export function Connections({
           </li>
         </ul>
         <p>
-          A verificação de login não libera uso externo. Após o limite do plano, pode haver consumo
-          de créditos. As cotas da visão geral são ilustrativas.
+          {service
+            ? "As cotas da visão geral são ilustrativas."
+            : "A verificação de login não libera uso externo. Após o limite do plano, pode haver consumo de créditos. As cotas da visão geral são ilustrativas."}
         </p>
       </section>
     </div>

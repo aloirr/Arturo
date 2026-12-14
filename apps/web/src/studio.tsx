@@ -14,7 +14,7 @@ import {
   Workflow,
 } from "lucide-react";
 import type { Studio, Run, Phase, StudioAction } from "@arturo/contracts";
-import { localRequest, LocalError, errorText } from "./account";
+import { service, localRequest, LocalError, errorText } from "./account";
 
 const captions: Record<Phase, string> = {
   queued: "Na fila",
@@ -60,7 +60,9 @@ export function StudioPage({
   select,
   username,
   leave,
+  onDraft,
 }: {
+  onDraft: (value: boolean) => void;
   project: string;
   projects: string[];
   select: (project: string) => void;
@@ -82,7 +84,7 @@ export function StudioPage({
   const title = useRef<HTMLHeadingElement>(null);
   const serial = useRef(0);
   const key = useRef({ value: "", id: "" });
-  const watch = data?.runs.some((r) => r.phase === "running" || r.phase === "queued");
+  const watch = !service && data?.runs.some((r) => r.phase === "running" || r.phase === "queued");
   async function submit(action: StudioAction, reloadNote = false) {
     if (!username) return;
     const ticket = ++serial.current;
@@ -143,7 +145,17 @@ export function StudioPage({
   const current = data?.runs.find((r) => r.id === selected) ?? data?.runs[0];
   const control = (operation: "approve" | "cancel" | "pause" | "resume") =>
     current && submit({ action: "control", project, id: current.id, operation });
-  const dirty = note !== data?.note;
+  const dirty = !!data && note !== data.note;
+  useEffect(() => {
+    if (!dirty) return;
+    onDraft(true);
+    const protect = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", protect);
+    return () => {
+      onDraft(false);
+      window.removeEventListener("beforeunload", protect);
+    };
+  }, [dirty, onDraft]);
   function start() {
     if (!data?.engine || busy || !prompt.trim()) return;
     const at = schedule ? new Date(schedule) : null;
@@ -162,6 +174,88 @@ export function StudioPage({
     if (key.current.value !== value) key.current = { value, id: crypto.randomUUID() };
     void submit({ action: "create", work: { id: key.current.id, ...input } });
   }
+  const projectSelect = (
+    <select
+      aria-label={service ? "Projeto do caderno" : "Projeto do Estúdio"}
+      value={project}
+      disabled={busy}
+      onChange={(e) => {
+        if (
+          !(prompt || schedule || (data && dirty)) ||
+          confirm(
+            service
+              ? "Descartar as alterações no caderno?"
+              : "Descartar o pedido, o horário e as mudanças não salvas no caderno?",
+          )
+        )
+          select(e.target.value);
+      }}
+    >
+      {projects.map((p) => (
+        <option key={p}>{p}</option>
+      ))}
+    </select>
+  );
+  const failure = error && (
+    <div role="alert">
+      {error}{" "}
+      <button
+        type="button"
+        onClick={() => {
+          if (!data || !dirty || confirm("Descartar a edição e carregar o caderno salvo?"))
+            void submit({ action: "read", project }, true);
+        }}
+      >
+        Atualizar
+      </button>
+    </div>
+  );
+  const notebook = (
+    <section className="card">
+      <div className="row">
+        <h2>
+          <BookOpen />
+          Caderno do Maestro
+        </h2>
+        {service && projectSelect}
+      </div>
+      <p>
+        {service ? (
+          "Guarde objetivos, requisitos e decisões deste projeto no servidor."
+        ) : (
+          <>
+            Guarde objetivos, requisitos e decisões de <b>{project}</b>. A memória inclui o caderno
+            salvo e o início da última resposta concluída.
+          </>
+        )}
+      </p>
+      <textarea
+        aria-label="Caderno do Maestro"
+        value={note}
+        onChange={(e) => {
+          write(e.target.value);
+          tell("");
+        }}
+        disabled={!data || busy}
+        maxLength={2000}
+        placeholder="Registre decisões para as próximas tarefas…"
+      />
+      <div className="noteActions">
+        <button
+          type="button"
+          className="saveNote"
+          disabled={!data || busy || !dirty}
+          onClick={() => submit({ action: "note", project, text: note, revision })}
+        >
+          {busy ? "Salvando…" : "Salvar caderno"}
+        </button>
+        {notice && <p role="status">{notice}</p>}
+        {service && <small>{note.length} / 2000</small>}
+      </div>
+      {service && failure}
+    </section>
+  );
+  if (service) return <div className="studio notebook">{notebook}</div>;
   return (
     <div className="studio">
       <div className="studioColumn">
@@ -171,22 +265,7 @@ export function StudioPage({
               <Cpu />
               Execução local
             </h2>
-            <select
-              aria-label="Projeto do Estúdio"
-              value={project}
-              disabled={busy}
-              onChange={(e) => {
-                if (
-                  !(prompt || schedule || (data && dirty)) ||
-                  confirm("Descartar o pedido, o horário e as mudanças não salvas no caderno?")
-                )
-                  select(e.target.value);
-              }}
-            >
-              {projects.map((p) => (
-                <option key={p}>{p}</option>
-              ))}
-            </select>
+            {projectSelect}
           </div>
           <p className="engineState">
             <ShieldCheck />
@@ -268,20 +347,7 @@ export function StudioPage({
             <p>Horário do dispositivo. O servidor precisa estar ligado para executar no horário.</p>
           )}
           {memory && data && dirty && <p>Salve as mudanças no Caderno antes de executar.</p>}
-          {error && (
-            <div role="alert">
-              {error}{" "}
-              <button
-                type="button"
-                onClick={() => {
-                  if (!data || !dirty || confirm("Descartar a edição e carregar o caderno salvo?"))
-                    void submit({ action: "read", project }, true);
-                }}
-              >
-                Atualizar
-              </button>
-            </div>
-          )}
+          {failure}
         </section>
         <section className="card result">
           <div className="row">
@@ -359,33 +425,7 @@ export function StudioPage({
         </section>
       </div>
       <div className="studioColumn">
-        <section className="card">
-          <h2>
-            <BookOpen />
-            Caderno do Maestro
-          </h2>
-          <p>
-            Guarde objetivos, requisitos e decisões de <b>{project}</b>. A memória inclui o caderno
-            salvo e o início da última resposta concluída.
-          </p>
-          <textarea
-            aria-label="Caderno do Maestro"
-            value={note}
-            onChange={(e) => write(e.target.value)}
-            disabled={!data || busy}
-            maxLength={2000}
-            placeholder="Registre decisões para as próximas tarefas…"
-          />
-          <button
-            type="button"
-            className="saveNote"
-            disabled={!data || busy || !dirty}
-            onClick={() => submit({ action: "note", project, text: note, revision })}
-          >
-            Salvar caderno
-          </button>
-          {notice && <p role="status">{notice}</p>}
-        </section>
+        {notebook}
         <section className="card">
           <h2>
             <History />

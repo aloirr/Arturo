@@ -125,13 +125,24 @@ export function Maestro({
   username,
   leave,
   apply,
+  simulate,
+  currentTeam,
 }: {
+  currentTeam: Agent[];
   username?: string;
   leave?: () => void;
   apply: (value: Saved | null) => void;
+  simulate?: (agents: Agent[]) => void;
 }) {
+  const preview = !!simulate;
   const [state, setState] = useState(empty);
-  const [draft, edit] = useState(initial);
+  const [draft, edit] = useState(() => {
+    if (!preview) return initial;
+    const match = profiles.findIndex(([, , a, b, c]) =>
+      [a, b, c].every(([name], index) => name === currentTeam[index]),
+    );
+    return { ...initial, profile: profileNames[match] ?? initial.profile };
+  });
   const [verified, setVerified] = useState<string[]>([]);
   const [provider, setProvider] = useState<Agent>("Claude");
   const [label, setLabel] = useState("");
@@ -141,7 +152,7 @@ export function Maestro({
   const [adding, show] = useState(false);
   const [removing, remove] = useState("");
   useEffect(() => {
-    if (!username) return;
+    if (!username || preview) return;
     let active = true;
     localRequest<MaestroState>("maestro", { action: "list" }, username)
       .then((s) => {
@@ -158,7 +169,7 @@ export function Maestro({
     return () => {
       active = false;
     };
-  }, [username]);
+  }, [username, preview]);
   const index = profileNames.indexOf(draft.profile);
   const [, , first, second, third] = profiles[index];
   const team = [first, second, third];
@@ -213,44 +224,70 @@ export function Maestro({
       setBusy(false);
     }
   }
+  const chooser = (
+    <>
+      <h2>
+        <Sparkles /> Perfil de orquestração
+      </h2>
+      <p>
+        {simulate
+          ? "Escolha um perfil para montar sua equipe de simulação."
+          : "Explore as sugestões e escolha quem conduz cada trabalho."}
+      </p>
+      <div className="profileGrid">
+        {profiles.map(([Icon, label], i) => (
+          <button
+            type="button"
+            key={label}
+            aria-label={profileNames[i]}
+            aria-pressed={index === i}
+            onClick={() => change({ profile: profileNames[i] })}
+          >
+            <Icon />
+            {label}
+            {index === i && <Check />}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+  const suggestion = (
+    <div className="recommend" aria-live="polite">
+      <h3>{draft.profile}</h3>
+      {team.map(([name, role], i) => (
+        <div key={name}>
+          <Mark name={name} />
+          <b>{name}</b>
+          <span>{role}</span>
+          {!i && <small>Sugestão principal</small>}
+        </div>
+      ))}
+      {index === 3 && <p>Um advogado deve validar a legislação, a jurisdição e a minuta.</p>}
+      {index === 2 && <p>Confira as fontes originais e as normas de autoria da instituição.</p>}
+    </div>
+  );
+  if (simulate)
+    return (
+      <div className="maestro teamPreview">
+        <section className="card">{chooser}</section>
+        <section className="card">
+          {suggestion}
+          <button
+            type="button"
+            className="primary w-full"
+            onClick={() => simulate(team.map(([name]) => name))}
+          >
+            Usar equipe na simulação
+          </button>
+        </section>
+      </div>
+    );
   return (
     <div className="maestro">
       <div className="maestroMain">
         <section className="card">
-          <h2>
-            <Sparkles /> Perfil de orquestração
-          </h2>
-          <p>Explore as sugestões e escolha quem conduz cada trabalho.</p>
-          <div className="profileGrid">
-            {profiles.map(([Icon, label], i) => (
-              <button
-                type="button"
-                key={label}
-                aria-label={profileNames[i]}
-                aria-pressed={index === i}
-                onClick={() => change({ profile: profileNames[i] })}
-              >
-                <Icon />
-                {label}
-                {index === i && <Check />}
-              </button>
-            ))}
-          </div>
-          <div className="recommend" aria-live="polite">
-            <h3>{draft.profile}</h3>
-            {team.map(([name, role], i) => (
-              <div key={name}>
-                <Mark name={name} />
-                <b>{name}</b>
-                <span>{role}</span>
-                {!i && <small>Sugestão principal</small>}
-              </div>
-            ))}
-            {index === 3 && <p>Um advogado deve validar a legislação, a jurisdição e a minuta.</p>}
-            {index === 2 && (
-              <p>Confira as fontes originais e as normas de autoria da instituição.</p>
-            )}
-          </div>
+          {chooser}
+          {suggestion}
         </section>
         <section className="card models">
           <h2>

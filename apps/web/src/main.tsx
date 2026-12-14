@@ -8,6 +8,7 @@ import {
   ArrowUpRight,
   Bell,
   Bot,
+  BookOpen,
   BrainCircuit,
   Check,
   ChevronDown,
@@ -55,13 +56,14 @@ import {
   example,
   type Job,
 } from "./scenario";
-import { Account, localRequest, LocalError, errorText } from "./account";
+import { Account, service, localRequest, LocalError, errorText } from "./account";
 import type { Workspace } from "@arturo/contracts";
 import "./style.css";
 
+const studioTitle = service ? "Caderno" : "Estúdio local";
 const navigation = [
   ["Visão geral", LayoutGrid],
-  ["Estúdio local", Cpu],
+  [studioTitle, service ? BookOpen : Cpu],
   ["Agentes", Bot],
   ["Maestro", SlidersHorizontal],
   ["Equipes", Users],
@@ -73,6 +75,7 @@ const navigation = [
 ] as const;
 const overview = navigation[0][0];
 const appName = "Arturo";
+const costLabel = service ? "Sem custos de API" : "Somente assinaturas existentes";
 const modeIcons = [Users, Sparkles, Bot, Zap];
 function Row({ children, action }: { children: ReactNode; action?: () => void }) {
   return action ? (
@@ -92,15 +95,27 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
   const requestId = useRef({ input: "", id: "" });
   const initials = local?.username.slice(0, 2).toUpperCase() ?? "DE";
   const username = local?.username;
+  const [unsavedNote, setUnsavedNote] = useState(false);
   const [page, navigate] = useState<string>(overview);
   const [drawer, show] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLElement>(null);
   useEffect(() => {
+    if (!drawer) return;
+    const desktop = matchMedia("(min-width: 1041px)");
+    const closeDrawer = () => show(false);
     function key(e: KeyboardEvent) {
-      if (e.key === "Escape") show(false);
+      if (e.key === "Escape") closeDrawer();
     }
+    menu.current?.querySelector<HTMLButtonElement>(".new")?.focus();
+    desktop.addEventListener("change", closeDrawer);
     window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, []);
+    return () => {
+      desktop.removeEventListener("change", closeDrawer);
+      window.removeEventListener("keydown", key);
+      menuButton.current?.focus();
+    };
+  }, [drawer]);
   const [dark, theme] = useState(false);
   const [modal, open] = useState("");
   const [mode, pick] = useState<Request["mode"]>(modes[0]);
@@ -188,14 +203,17 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
   }, [running, username, leave]);
   const close = () => open("");
   const go = (name: string) => {
+    if (name !== page && unsavedNote && !confirm("Descartar as alterações no caderno?"))
+      return false;
     navigate(name);
     show(false);
     close();
     window.scrollTo(0, 0);
+    return true;
   };
   function start(projectName = project) {
+    if (!go(overview)) return;
     setProject(projectName);
-    go(overview);
     warn("");
     write("");
     attach("");
@@ -483,9 +501,10 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
     </>
   );
   const views: Record<string, ReactNode> = {
-    "Estúdio local": (
+    [studioTitle]: (
       <StudioPage
         key={project}
+        onDraft={setUnsavedNote}
         username={username}
         leave={leave}
         project={project}
@@ -493,7 +512,24 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
         select={setProject}
       />
     ),
-    Maestro: <Maestro username={username} leave={leave} apply={setMaestro} />,
+    Maestro: (
+      <Maestro
+        username={username}
+        leave={leave}
+        currentTeam={plan}
+        apply={setMaestro}
+        simulate={
+          service
+            ? (agents) => {
+                assign(agents);
+                pick("Equipe de agentes");
+                go(overview);
+                requestAnimationFrame(() => entry.current?.focus());
+              }
+            : undefined
+        }
+      />
+    ),
     Agentes: (
       <Connections
         manage={() => go("Maestro")}
@@ -523,9 +559,11 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
     Histórico: (
       <section className="card pad">
         <h2>Histórico de tarefas</h2>
-        <button type="button" className="choice" onClick={() => go("Estúdio local")}>
-          Ver fila do Estúdio local
-        </button>
+        {!service && (
+          <button type="button" className="choice" onClick={() => go(studioTitle)}>
+            Ver fila do Estúdio local
+          </button>
+        )}
         {history(jobs)}
       </section>
     ),
@@ -567,8 +605,8 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
     Memória: (
       <section className="card pad">
         <h2>Memória do projeto</h2>
-        <Row action={() => go("Estúdio local")}>
-          <Cpu />
+        <Row action={() => go(studioTitle)}>
+          <BookOpen />
           Abrir Caderno do Maestro
         </Row>
         <p>
@@ -597,10 +635,12 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
     ),
     Automações: (
       <section className="card pad">
-        <Row action={() => go("Estúdio local")}>
-          <Cpu />
-          Agendar no Estúdio local
-        </Row>
+        {!service && (
+          <Row action={() => go(studioTitle)}>
+            <Cpu />
+            Agendar no Estúdio local
+          </Row>
+        )}
         <h2>Regras da simulação</h2>
         <p>Preferências ilustrativas. Nenhuma ação externa será executada.</p>
         {preferences}
@@ -612,7 +652,7 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
         <Toggle label="Tema escuro" on={dark} change={() => theme(!dark)} />
         <Row action={() => open("Controle de custos")}>
           <ShieldCheck />
-          Somente assinaturas existentes
+          {costLabel}
         </Row>
         <Row action={() => open("Demonstração")}>
           <FlaskConical />
@@ -622,7 +662,13 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
     ),
     "Minha conta": (
       <section className="card pad">
-        <h2>{username ? "Minha conta local" : "Perfil de demonstração"}</h2>
+        <h2>
+          {service
+            ? "Conta no servidor"
+            : username
+              ? "Minha conta local"
+              : "Perfil de demonstração"}
+        </h2>
         <Row>
           <span className="avatar">{initials}</span>
           <div>
@@ -632,7 +678,10 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
         </Row>
         {username ? (
           <>
-            <p>Projetos e histórico ficam neste computador. As tarefas usam apenas o simulador.</p>
+            <p>
+              Projetos e histórico ficam {service ? "no servidor do Arturo" : "neste computador"}.
+              As tarefas usam apenas o simulador.
+            </p>
             <button type="button" className="choice" onClick={logout}>
               Sair da conta
             </button>
@@ -653,7 +702,7 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
           onClick={() => show(false)}
         />
       )}
-      <aside className={drawer ? "visible" : ""}>
+      <aside ref={menu} id="main-menu" className={drawer ? "visible" : ""}>
         <Logo />
         <button type="button" className="primary new" onClick={() => start()}>
           <Plus />
@@ -666,6 +715,7 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
               {i === 6 && <h4>Espaço de trabalho</h4>}
               <button
                 type="button"
+                aria-current={page === title ? "page" : undefined}
                 className={page === title ? "active" : ""}
                 onClick={() => go(title)}
               >
@@ -680,7 +730,12 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
             <Settings2 />
             Configurações
           </button>
-          <button type="button" className="user" onClick={() => go("Minha conta")}>
+          <button
+            type="button"
+            aria-label="Minha conta"
+            className="user"
+            onClick={() => go("Minha conta")}
+          >
             <span className="avatar">{initials}</span>
             <div>
               {username ?? "Demonstração"}
@@ -690,10 +745,13 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
           </button>
         </div>
       </aside>
-      <main>
+      <main inert={drawer}>
         <header className="top row">
           <button
             type="button"
+            ref={menuButton}
+            aria-controls="main-menu"
+            aria-expanded={drawer}
             className="hamb icon"
             aria-label="Abrir menu"
             onClick={() => show(true)}
@@ -701,7 +759,7 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
             <Menu />
           </button>
           <h1>{page === "Maestro" ? "Configuração do Maestro" : page}</h1>
-          {page !== "Estúdio local" && (
+          {page !== studioTitle && (
             <button
               type="button"
               className={page === "Maestro" ? "demo maestroDemo" : "demo"}
@@ -713,7 +771,7 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
           )}
           <button type="button" className="safe ml-auto" onClick={() => open("Controle de custos")}>
             <ShieldCheck />
-            Somente assinaturas existentes
+            {costLabel}
           </button>
           <div className="tools">
             <button
@@ -938,7 +996,7 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
             <>
               <Row>
                 <ShieldCheck />
-                Somente assinaturas existentes
+                {costLabel}
               </Row>
               <p>
                 Limite adicional de R$ 0,00. APIs externas, compras e recargas estão bloqueadas.
@@ -949,7 +1007,9 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
             <p>
               {appName} simula agentes, cotas, andamento e regras.{" "}
               {username
-                ? "Seus projetos e tarefas ficam salvos neste computador."
+                ? service
+                  ? "Seus projetos e tarefas ficam salvos no servidor."
+                  : "Seus projetos e tarefas ficam salvos neste computador."
                 : "As tarefas ficam apenas nesta aba e são descartadas ao recarregar."}{" "}
               Nenhum pedido é enviado a um fornecedor.
             </p>
@@ -962,7 +1022,7 @@ function App({ local, leave }: { local?: Workspace; leave?: () => void }) {
 const root = document.getElementById("root");
 if (root)
   createRoot(root).render(
-    document.documentElement.dataset.arturo === "local" ? (
+    service || document.documentElement.dataset.arturo === "local" ? (
       <Account>{(data, leave) => <App key={data.username} local={data} leave={leave} />}</Account>
     ) : (
       <App />

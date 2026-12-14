@@ -1836,3 +1836,79 @@ dialog .primary,
   outline-offset: 5px;
   border-radius: 5px;
 }
+
+.teamPreview.maestro {
+  grid-template-columns: minmax(0, 1.25fr) minmax(365px, 1fr);
+  align-items: stretch;
+}
+.teamPreview .recommend {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+.teamPreview .card:last-child {
+  display: flex;
+  flex-direction: column;
+}
+.teamPreview button.primary {
+  margin-top: auto;
+}
+.studio.notebook {
+  grid-template-columns: minmax(0, 1fr);
+}
+.notebook textarea {
+  min-height: clamp(220px, 38vh, 480px);
+}
+.noteActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-top: 14px;
+}
+.studio .noteActions .saveNote,
+.studio .noteActions p {
+  margin: 0;
+}
+.noteActions small {
+  margin-left: auto;
+  color: var(--text);
+}
+@media (max-width: 1130px) {
+  .teamPreview.maestro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.notebook .noteActions .saveNote {
+  width: auto;
+}
+.notebook .noteActions p {
+  color: var(--green);
+}
+@media (max-width: 680px) {
+  .teamPreview .profileGrid button:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-height: 916px) {
+  aside .brand {
+    margin-block: 14px 18px;
+  }
+  aside h4 {
+    margin-block: 19px 8px;
+  }
+  .lower {
+    padding-top: 12px;
+  }
+  .lower .user {
+    height: 64px;
+    margin-top: 6px;
+  }
+}
+@media (max-height: 800px) {
+  aside nav button,
+  aside .lower button:not(.user) {
+    height: 38px;
+    margin-bottom: 2px;
+  }
+}
