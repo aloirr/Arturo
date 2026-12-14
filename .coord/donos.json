@@ -1,0 +1,34 @@
+{
+  "governanca": [
+    ".agents/",
+    ".coord/donos.json",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "scripts/coord.mjs",
+    "scripts/guardiao.mjs",
+    ".githooks/",
+    ".github/"
+  ],
+  "gerente-projetos": [
+    ".coord/quadro.md",
+    ".coord/tarefas/",
+    ".coord/recados/",
+    "docs/",
+    "README.md"
+  ],
+  "engenheiro-software": [
+    "apps/api/",
+    "packages/contracts/",
+    "packages/policies/",
+    ".gitignore",
+    "biome.json",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "tsconfig.json",
+    "scripts/avisos.mjs",
+    "AVISOS.txt"
+  ],
+  "engenheiro-apps": ["apps/web/", "packages/ui/"],
+  "testes": ["tests/", "playwright.config.ts"]
+}
