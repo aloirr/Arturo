@@ -79,6 +79,7 @@ export function StudioPage({
   const [busy, wait] = useState(false);
   const [error, warn] = useState("");
   const [notice, tell] = useState("");
+  const title = useRef<HTMLHeadingElement>(null);
   const serial = useRef(0);
   const key = useRef({ value: "", id: "" });
   const watch = data?.runs.some((r) => r.phase === "running" || r.phase === "queued");
@@ -103,6 +104,10 @@ export function StudioPage({
         when("");
         key.current = { value: "", id: "" };
       }
+      if (action.action === "read" && action.watch && data) {
+        const byId = new Map(result.runs.map((r) => [r.id, r]));
+        result.runs = data.runs.map((r) => byId.get(r.id) ?? r);
+      }
       set(result);
       warn("");
     } catch (e) {
@@ -122,7 +127,15 @@ export function StudioPage({
     }
     if (!watch) return;
     const timer = setTimeout(
-      () => void submit({ action: "read", project }),
+      () =>
+        void submit({
+          action: "read",
+          project,
+          watch: data.runs
+            .filter((r) => r.phase === "running" || r.phase === "queued")
+            .slice(0, 32)
+            .map((r) => r.id),
+        }),
       data.runs.some((r) => r.phase === "running") ? 650 : 2300,
     );
     return () => clearTimeout(timer);
@@ -163,7 +176,10 @@ export function StudioPage({
               value={project}
               disabled={busy}
               onChange={(e) => {
-                if (!dirty || !data || confirm("Descartar as mudanças no caderno?"))
+                if (
+                  !(prompt || schedule || (data && dirty)) ||
+                  confirm("Descartar o pedido, o horário e as mudanças não salvas no caderno?")
+                )
                   select(e.target.value);
               }}
             >
@@ -230,7 +246,7 @@ export function StudioPage({
           <div className="row launch">
             <label>
               <Clock3 />
-              Agendar
+              Agendar · hora do dispositivo
               <input
                 type="datetime-local"
                 aria-label="Agendar no horário do dispositivo"
@@ -269,11 +285,15 @@ export function StudioPage({
         </section>
         <section className="card result">
           <div className="row">
-            <h2>
+            <h2 tabIndex={-1} ref={title}>
               <Workflow />
               Resultado e etapas
             </h2>
-            {current && <span className="phase">{captions[current.phase]}</span>}
+            {current && (
+              <span className="phase" aria-live="polite">
+                {captions[current.phase]}
+              </span>
+            )}
           </div>
           {!current ? (
             <p>A resposta aparecerá aqui durante a execução.</p>
@@ -378,7 +398,13 @@ export function StudioPage({
               className="runRow"
               aria-pressed={run.id === current?.id}
               key={run.id}
-              onClick={() => choose(run.id)}
+              onClick={() => {
+                choose(run.id);
+                requestAnimationFrame(() => {
+                  title.current?.focus();
+                  title.current?.scrollIntoView({ block: "center" });
+                });
+              }}
             >
               <b>{run.prompt}</b>
               <span>
