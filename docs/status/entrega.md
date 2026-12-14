@@ -41,3 +41,9 @@ Em 2026-12-14 UTC, os lotes T-0029 a T-0036 adaptaram o serviço ao PostgreSQL, 
 O ensaio preliminar no PostgreSQL 17 usou conta e projeto fictícios, interrupção e retomada de simulação e duas revisões da mesma nota. A troca 0.6.0 → 0.7.0 → 0.6.0 → 0.7.0 preservou o histórico nessas condições. Os testes HTTPS usaram apenas loopback. O [ADR 0007](../decisoes/0007-servico.md) descreve o alcance da verificação.
 
 Resultados e pareceres são vinculados ao SHA avaliado, fora dos arquivos do commit. Permanece necessária a aprovação do proprietário para marca e qualquer publicação. Esta etapa não realiza assinatura de produção, envio de artefatos, implantação nem mudanças no histórico anterior.
+
+### Revisão de cb4cc79 e correções
+
+Em 2026-12-14 UTC, a validação de cb4cc79 concluiu 52 testes unitários, 15 de navegador e três de integração com PostgreSQL, além do ensaio da entrega. A revisão independente em cinco frentes identificou lacunas de prontidão e isolamento do banco, um limite de login compartilhado entre usuários, perda de rascunho quando a sessão expirava, redundâncias, foco de teclado e leitura do agente principal no celular. A matriz de capturas ainda não comprovava o tema e as cotas nas quatro larguras.
+
+Os lotes T-0038 a T-0040 corrigiram esses pontos. O ensaio do pacote em b125f42 confirmou a detecção e recuperação de alterações em políticas e permissões, a recuperação do rascunho no projeto original, a recusa de salvar sobre uma edição mais recente e a separação entre usuários. Uma cópia limpa recuperada do histórico Git reproduziu os bytes do candidato. A nova rodada completa é registrada no relatório da revisão correspondente.

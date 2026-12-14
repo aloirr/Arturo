@@ -43,3 +43,5 @@ T-0032 a T-0036 · RF-19 e RF-20, RN-SEG-03 e RN-ENT-01. Acesso por origem defin
 Implementação local para revisão. [Retorno do R-0032](recados/R-0032-retorno.md) e [contrato de entrega](../docs/decisoes/0007-servico.md). As evidências e os pareceres identificam a revisão exata avaliada.
 
 T-0037 a T-0041 · Correções após a avaliação independente de cb4cc79. RF-18, RF-19, RN-SEG-02, RN-SEG-03 e RN-UI-02. [Critérios de prontidão, acesso e interface](tarefas/T-0037.md).
+
+T-0041 · [Retorno das correções](recados/R-0037-retorno.md). Revisão local, sem ativação externa.

@@ -19,11 +19,17 @@ O proxy local deve encerrar TLS, preservar o `Host` correto, descartar os cabeç
 
 RN-SEG-03 exige origem exata, sem caminho, barra final ou credenciais. Para alterações, o cliente envia também `Origin` e `X-Arturo: local`. A sessão HTTPS usa `__Host-arturo_session`, `Secure`, `HttpOnly`, `SameSite=Strict` e `Path=/`. O modo pessoal e a preparação do serviço usam cookies distintos. O acesso HTTPS não habilita CLIs, execução de IA ou faturamento.
 
+O serviço admite até dez tentativas por usuário e sessenta no total em uma janela móvel de um minuto por processo. A instalação pessoal mantém o limite de dez no total. As tentativas com dados válidos para o contrato contam mesmo quando o login é bem-sucedido. O limite em memória é local a cada processo.
+
+Se a sessão expirar durante a edição do Caderno, entre novamente na mesma conta e na mesma aba. O texto ainda não salvo fica na memória da aba e reaparece no projeto original. Se outra aba tiver alterado a nota, copie o rascunho antes de atualizar. A API exige a revisão correspondente para salvar. Recarregar ou fechar a aba, confirmar o descarte ou entrar em outra conta elimina o rascunho. Só o texto salvo persiste no banco.
+
 ## RF-18 · Prontidão
 
 Consulte `GET /v1/saude` pela origem configurada. No pacote, confirme HTTP 200, `status=ok`, `modo=operacao`, `banco=ok`, `produto=arturo`, versão, SHA completo e `migracao_head` esperados. O SHA é fixado no build. A execução a partir dos fontes não atesta a revisão. A rota genérica `/health` informa apenas se o processo responde.
 
 O serviço recusa iniciar com banco incompatível. Se a verificação falhar depois do início, a sonda responde 503 com `modo=manutencao_banco`. Interrompa a avaliação da versão e verifique a conexão, a sequência das migrações, os papéis e o isolamento por linha. A sonda não restaura o banco nem bloqueia o tráfego por conta própria.
+
+O papel `arturo_member` precisa dos privilégios de leitura e escrita de cada tabela conforme as migrações. A sonda e as transações por conta conferem a política de proprietário, incluindo o filtro e a ausência de políticas adicionais. Ao trocar de versão do PostgreSQL ou do PGlite, valide a representação de `pg_get_expr` e a suíte de isolamento. Uma representação diferente exige revisão antes do uso.
 
 ## RF-20 e RN-ENT-01 · Pacote e autenticidade
 
