@@ -47,3 +47,7 @@ Resultados e pareceres são vinculados ao SHA avaliado, fora dos arquivos do com
 Em 2026-12-14 UTC, a validação de cb4cc79 concluiu 52 testes unitários, 15 de navegador e três de integração com PostgreSQL, além do ensaio da entrega. A revisão independente em cinco frentes identificou lacunas de prontidão e isolamento do banco, um limite de login compartilhado entre usuários, perda de rascunho quando a sessão expirava, redundâncias, foco de teclado e leitura do agente principal no celular. A matriz de capturas ainda não comprovava o tema e as cotas nas quatro larguras.
 
 Os lotes T-0038 a T-0040 corrigiram esses pontos. O ensaio do pacote em b125f42 confirmou a detecção e recuperação de alterações em políticas e permissões, a recuperação do rascunho no projeto original, a recusa de salvar sobre uma edição mais recente e a separação entre usuários. Uma cópia limpa recuperada do histórico Git reproduziu os bytes do candidato. A nova rodada completa é registrada no relatório da revisão correspondente.
+
+### Revisão de dc2d74d
+
+Em 2026-12-14 UTC, os 72 testes e o ensaio do pacote passaram. A revisão ainda apontou uma janela de perda de texto durante a atualização manual, repetições e um desalinhamento em 390 px. Os lotes T-0042 a T-0044 corrigiram esses pontos e incluíram uma prova com resposta retida. No ensaio de 3535048, a edição ficou suspensa durante a atualização e voltou após o carregamento da nota. As margens dos cartões mantiveram o alinhamento com uma tarefa de título longo.

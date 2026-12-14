@@ -47,3 +47,5 @@ T-0037 a T-0041 · Correções após a avaliação independente de cb4cc79. RF-1
 T-0041 · [Retorno das correções](recados/R-0037-retorno.md). Revisão local, sem ativação externa.
 
 T-0042 a T-0045 · RF-19 e RN-UI-02. [Edição durante a atualização do Caderno](tarefas/T-0042.md). Revisão de concorrência, foco e redundâncias.
+
+T-0045 · [Retorno da atualização do Caderno](recados/R-0042-retorno.md). Conferência do candidato local por SHA.
