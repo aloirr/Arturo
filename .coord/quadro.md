@@ -39,3 +39,5 @@ T-0029 a T-0031 · RF-18 e RN-SEG-02. PostgreSQL, saúde e pacote offline. Aceit
 ## Serviço e entrega offline · 0.7.0 em desenvolvimento
 
 T-0032 a T-0036 · RF-19 e RF-20, RN-SEG-03 e RN-ENT-01. Acesso por origem definida, interface do serviço, conferência offline da versão e recuperação local. [Critérios e responsáveis](tarefas/T-0032.md).
+
+Implementação local para revisão. [Retorno do R-0032](recados/R-0032-retorno.md) e [contrato de entrega](../docs/decisoes/0007-servico.md). As evidências e os pareceres identificam a revisão exata avaliada.

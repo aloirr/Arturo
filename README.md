@@ -1,20 +1,20 @@
-# Arturo · 0.6.0
+# Arturo · 0.7.0 em desenvolvimento
 
-[Ver todas as telas no GitHub, inclusive no celular](docs/telas/README.md)
+[Ver a galeria da versão pessoal](docs/telas/README.md)
 
-Central pessoal de agentes em português. A versão local salva contas, projetos e histórico de simulações no computador que executa o servidor. Claude, ChatGPT e Gemini, suas cotas e o progresso são ilustrativos. Nenhuma solicitação sai para provedores de IA.
+Central de agentes em português. O painel simula o trabalho da equipe, as cotas e o progresso. Nenhuma solicitação sai para provedores de IA.
 
 ## Serviço com PostgreSQL
 
-A [arquitetura Macuxi do Arturo](docs/decisoes/0006-macuxi.md) descreve a preparação do banco, o serviço em loopback, os testes e o pacote offline. A versão pessoal continua com a base local separada.
+O serviço salva contas, projetos, simulações e o **Caderno** no PostgreSQL do servidor. Em **Maestro**, escolha um dos nove perfis e use a equipe sugerida na próxima simulação. O serviço mantém desativados os logins de provedores, as ferramentas do computador pessoal e a inferência local.
+
+Para conferir a versão em uma cópia limpa desta revisão, instale as dependências e rode `pnpm validar:versao`. O [guia de serviço e entrega](docs/decisoes/0007-servico.md) explica os pré-requisitos, a origem HTTPS, o cadastro fechado e a validação offline. A [preparação do PostgreSQL](docs/decisoes/0006-macuxi.md) continua válida.
 
 ## Usar com uma conta local
 
-Enquanto a versão estiver em revisão, use o branch completo da série. Com Node 24 e pnpm 11.25, execute os comandos abaixo. Se baixou o ZIP, entre na pasta extraída e comece em `pnpm install`.
+Na raiz desta revisão, com Node 24 e pnpm 11.25, execute os comandos abaixo. O [ramo público T-0028](https://github.com/aloirr/Arturo/tree/agente/T-0028-gerente-projetos) corresponde à versão pessoal 0.6.0.
 
 ```sh
-git clone --branch agente/T-0028-gerente-projetos https://github.com/aloirr/Arturo.git
-cd Arturo
 git config core.hooksPath .githooks
 pnpm install --frozen-lockfile
 pnpm local
@@ -28,7 +28,7 @@ pnpm local
 
 O servidor usa PostgreSQL embarcado via PGlite. Por padrão os dados ficam em `~/.local/share/arturo/postgres`. Não há criptografia do banco em repouso. Mantenha a pasta privada, fora do repositório, e não exponha o serviço à rede. Veja [segurança, limites e cópia de segurança](docs/decisoes/0002-local.md).
 
-## Executar IA local de verdade
+## Estúdio no computador pessoal
 
 Em Linux x86-64 com Python 3.12, venv e libseccomp2, crie sua conta local e encerre o servidor. Na raiz do Arturo, use os comandos abaixo. Troque `visitante` pelo usuário já cadastrado. A preparação baixa o modelo e as dependências uma única vez. Reserve cerca de 1 GB de disco.
 
@@ -41,11 +41,11 @@ Abra **Estúdio local**, escreva o pedido e escolha **Resposta direta** ou **Equ
 
 [Guia do Estúdio, custos, proteção e limites](docs/decisoes/0005-estudio.md) · [Telas do Estúdio em PDF](docs/telas/arturo.pdf)
 
-## Configuração do Maestro
+## Configuração do Maestro no computador pessoal
 
 Abra **Maestro** para explorar nove perfis, editar modelos e escolher a conta principal ou o modo automático. Use [o guia de contas e verificação](docs/decisoes/0004-maestro.md) para configurar o diagnóstico no computador pessoal. O perfil só pode ser salvo após a confirmação do login de uma IA. O [PDF da galeria](docs/telas/arturo.pdf) está disponível mesmo sem instalar o sistema.
 
-## Conexões
+## Conexões no computador pessoal
 
 Em **Agentes**, veja o estado de cada integração. Consulte o [guia de diagnóstico do Codex](docs/decisoes/0003-conexoes.md) para habilitar a verificação opcional no computador pessoal. Todos os prompts continuam locais.
 

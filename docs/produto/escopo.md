@@ -25,3 +25,13 @@ O trabalho futuro inclui executor isolado e conectores elegíveis. Antes de um c
 | RF-14 · memória separada por conta e projeto | studio.test.ts |
 | RF-15 e RF-16 · interrupção, fila, retomada de falha parcial e revisão concorrente | studio.test.ts e smoke.ts |
 | RF-17 · revisão, histórico, exportação e layout responsivo | studio.spec.ts e docs/telas |
+
+## Serviço com PostgreSQL e entrega offline
+
+| ID | Aceite | Prova local |
+|---|---|---|
+| RF-18 e RN-SEG-02 | Isolar contas e transações, serializar a fila por conta e recuperar o histórico no PostgreSQL após reinício | tests/integration/postgres.test.ts |
+| RF-19 e RN-SEG-03 | Restringir a origem HTTPS e o cadastro, separar sessões e distinguir o serviço da instalação pessoal | tests/unit/service.test.ts, tests/integration/postgres.test.ts e tests/release/browser.mjs |
+| RF-20 e RN-ENT-01 | Identificar a revisão, recusar assinatura ou pacote divergente, validar o inventário e conferir o banco do pacote extraído | tests/unit/manifest.test.mjs e tests/release/verify.mjs |
+
+[Contrato de serviço, validação e reversão](../decisoes/0007-servico.md).

@@ -33,3 +33,11 @@ A criação e a retomada consultam a mesma capacidade da fila. Datas inválidas 
 O Estúdio confirma a troca de projeto quando há rascunho, direciona o foco ao resultado escolhido e diferencia o horário do dispositivo das datas exibidas em Manaus. O teste de navegador verifica o conteúdo da exportação e usa localidade brasileira. O PDF contém as capturas locais da revisão.
 
 A validação é exclusivamente local. Para comparar tempos, use o mesmo SHA, comando, versões, navegador, estado de dependências e escopo de testes. Meça o tempo de parede de pnpm check separado de instalação, espera de fila, envio ao GitHub e provas adicionais de inferência. Registre os resultados no PR final sem alterar o SHA avaliado. Não há referência histórica de Actions neste repositório para afirmar ganho relativo.
+
+## v0.7.0 · revisão local do serviço
+
+Em 2026-12-14 UTC, os lotes T-0029 a T-0036 adaptaram o serviço ao PostgreSQL, prepararam o uso por origem HTTPS e acrescentaram a conferência do pacote por revisão e assinatura. O primeiro empacotamento com o novo manifesto recusou o SHA do Arturo porque o formato de referência pressupunha 40 caracteres. O contrato passou a exigir os 64 caracteres do Git SHA-256 deste repositório.
+
+O ensaio preliminar no PostgreSQL 17 usou conta e projeto fictícios, interrupção e retomada de simulação e duas revisões da mesma nota. A troca 0.6.0 → 0.7.0 → 0.6.0 → 0.7.0 preservou o histórico nessas condições. Os testes HTTPS usaram apenas loopback. O [ADR 0007](../decisoes/0007-servico.md) descreve o alcance da verificação.
+
+Resultados e pareceres são vinculados ao SHA avaliado, fora dos arquivos do commit. Permanece necessária a aprovação do proprietário para marca e qualquer publicação. Esta etapa não realiza assinatura de produção, envio de artefatos, implantação nem mudanças no histórico anterior.
