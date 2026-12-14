@@ -20,7 +20,12 @@ for (const width of [360, 390, 768, 1024, 1366, 1920]) {
     await page.getByLabel("Alternar tema").click();
     await expect(page.locator(".dark")).toBeVisible();
     await expect(page.locator(".quota").first()).toHaveCSS("background-color", "rgb(22, 31, 48)");
-    if (width === 1366) await page.screenshot({ path: "test-results/noite.png", fullPage: true });
+    if (width === 1366)
+      await page.screenshot({
+        path: "test-results/noite.png",
+        fullPage: true,
+        animations: "disabled",
+      });
   });
 }
 test("equipe, nome do anexo, pausa, retomada e histórico", async ({ page }) => {

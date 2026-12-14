@@ -77,3 +77,46 @@ test("conta local em celular, foco e erro de autenticação", async ({ page }) =
   await page.keyboard.press("Enter");
   await expect(page.getByRole("alert")).toHaveText("Usuário ou senha inválidos.");
 });
+
+test("RF-09 conexões locais em claro, escuro e celular, sem verificação automática", async ({
+  page,
+}) => {
+  test.setTimeout(30000);
+  let probes = 0;
+  page.on("request", (req) => {
+    expect(new URL(req.url()).origin).toBe(url);
+    if (req.url().endsWith("/connections/codex")) probes++;
+  });
+  await page.goto(url);
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await button("Criar conta local").click();
+  await page.getByLabel("Usuário").fill("convidado");
+  await page.getByLabel("Senha", { exact: true }).fill("Demonstração!1234");
+  await button("Criar conta").click();
+  await button("Agentes").click();
+  await expect(button("Verificar login")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [1366, 1920, 768, 390, 360]) {
+    await page.setViewportSize({ width, height: width < 500 ? 844 : 900 });
+    for (const theme of ["claro", "escuro"]) {
+      await expect(page.locator(".connections")).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      );
+      await page.screenshot({
+        path: `test-results/conexoes-${width}-${theme}.png`,
+        animations: "disabled",
+        fullPage: true,
+      });
+      await page.getByLabel("Alternar tema").click();
+    }
+  }
+  expect(probes).toBe(0);
+  await button("Verificar login").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("status")).toContainText("Diagnóstico desativado");
+  expect(probes).toBe(1);
+  await expect(page.locator(".probe details")).toHaveAttribute("open", "");
+  await button("Simular com ChatGPT").click();
+  await expect(page.locator(".flow .ChatGPT")).toHaveCount(3);
+});
