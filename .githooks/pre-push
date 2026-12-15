@@ -12,6 +12,15 @@ while read -r local_ref local_sha remote_ref remote_sha; do
       echo "Confira a revisão enviada no checkout correspondente" >&2
       exit 1
     fi
+    # Verifique a ancestralidade das branches cujo identificador remoto não é zero.
+    case "$remote_ref:$remote_sha" in
+      refs/heads/*:*[!0]*)
+        if ! git merge-base --is-ancestor "$remote_sha" "$commit"; then
+          echo "Envio bloqueado por possível reescrita de histórico. Atualize e confira a branch." >&2
+          exit 1
+        fi
+        ;;
+    esac
   fi
 done
 

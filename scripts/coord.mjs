@@ -29,7 +29,7 @@ else if (action === "verificar") {
       ).length
     )
       throw Error("Recados são imutáveis");
-    if (git("branch", "--show-current") === "main") throw Error("Use um branch de trabalho");
+    if (git("branch", "--show-current").trim() === "main") throw Error("Use um branch de trabalho");
   }
   console.log("Mapa válido para %d arquivos.", paths.length);
 } else throw Error("Use dono <caminho> ou verificar [responsável]");
