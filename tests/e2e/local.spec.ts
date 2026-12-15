@@ -9,20 +9,32 @@ import { testAccount } from "../support/account";
 const url = "http://127.0.0.1:3492";
 const api = makeApp(true);
 let folder: string;
+let preparation: Promise<void>;
 
 async function fillAccount(page: Page, account: ReturnType<typeof testAccount>) {
   await page.getByLabel("Usuário").fill(account.username);
   await page.getByLabel("Senha", { exact: true }).fill(account.password);
 }
 
-test.beforeAll(async () => {
+async function startApi() {
   folder = await mkdtemp(join(tmpdir(), "arturo-ui-"));
   await personal(api, 3492, join(folder, "postgres"));
   await api.listen({ host: "127.0.0.1", port: 3492 });
+}
+
+test.beforeAll(async () => {
+  test.setTimeout(45000);
+  preparation = startApi();
+  await preparation;
 });
 test.afterAll(async () => {
-  await api.close();
-  if (folder) await rm(folder, { recursive: true, force: true });
+  // O beforeAll informa a falha. Não feche o Fastify enquanto o banco ainda abre.
+  await Promise.allSettled([preparation]);
+  try {
+    await api.close();
+  } finally {
+    if (folder) await rm(folder, { recursive: true, force: true });
+  }
 });
 test("RF-06 sessão local, tarefa, pausa e retomada depois de sair", async ({ page }) => {
   test.setTimeout(30000);
