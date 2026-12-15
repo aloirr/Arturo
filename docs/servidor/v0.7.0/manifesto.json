@@ -1,0 +1,14 @@
+{
+  "produto": "arturo",
+  "versao": "0.7.0",
+  "sha": "d3f26c9ac1631053ee651ff6e5155dbbc6650c3b842ba2690732e2e7056fd860",
+  "pacote_arquivo": "arturo-v0.7.0-d3f26c9ac1631053ee651ff6e5155dbbc6650c3b842ba2690732e2e7056fd860.tar.zst",
+  "pacote_sha256": "6413fd474159e2f162f02abda3c2a30550bde016df99c7d0bae4450efe9c6afc",
+  "sha256sums_interno_sha256": "4e95ec6e9cf02cbdb8dc8a333ad3283747934073cc46bf1b1980ebcd9ca5ca32",
+  "imagens_digests": {},
+  "mail_incluido": false,
+  "migracao_head": "003-studio.sql",
+  "issue_numero": 57,
+  "aprovado_por": "aloirr",
+  "aprovado_em_utc": "2026-12-15T15:58:45Z"
+}

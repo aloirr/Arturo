@@ -73,3 +73,5 @@ T-0098 · testes · [Preparação do banco de teste local](tarefas/T-0098.md). R
 T-0103 · gerente-projetos · [Guia da versão avulsa](tarefas/T-0103.md). Conferir a pausa e a retomada, identificar a galeria 0.6.0 e registrar a integração dos lotes.
 
 T-0104 · gerente-projetos · [Prévia para guardar simulações](tarefas/T-0104.md). Distribuir separadamente a prévia da T-0091 e preservar a versão estável e o pacote privado.
+
+T-0109 · gerente-projetos · RF-20 e RN-ENT-01. [Entrega assinada do servidor 0.7.0](tarefas/T-0109.md) referente à aprovação da issue #57. A tag e o download do simulador permanecem inalterados.
