@@ -32,6 +32,26 @@ test("o hook de commit exige o trailer Agente", () => {
   assert.match(result.stderr, /Falta o trailer Agente/);
 });
 
+test("o mapa veta commits na main e aceita a branch de trabalho", () => {
+  const cwd = mkdtempSync(join(tmpdir(), "arturo-commit-"));
+  const env = { PATH: process.env.PATH, HOME: cwd };
+  try {
+    execFileSync("git", ["init", "-q", "--initial-branch=main"], { cwd, env });
+    execFileSync("git", ["config", "core.hooksPath", ".githooks"], { cwd, env });
+    const verificar = () =>
+      spawnSync(process.execPath, [join(process.cwd(), "scripts/coord.mjs"), "verificar", "governanca"], {
+        cwd, env, encoding: "utf8", timeout: 5000,
+      });
+    const bloqueado = verificar();
+    assert.equal(bloqueado.status, 1);
+    assert.match(bloqueado.stderr, /Use um branch de trabalho/);
+    execFileSync("git", ["switch", "-q", "-c", "trabalho"], { cwd, env });
+    assert.equal(verificar().status, 0);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
 test("o hook de envio rejeita a main antes de iniciar a suíte", () => {
   const sha = git("rev-parse", "HEAD").trim();
   const result = spawnSync(".githooks/pre-push", [], {
@@ -41,6 +61,39 @@ test("o hook de envio rejeita a main antes de iniciar a suíte", () => {
   });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /Push direto para main bloqueado/);
+});
+
+test("o envio permite avançar uma branch e recusa reescrever uma referência existente", () => {
+  const cwd = mkdtempSync(join(tmpdir(), "arturo-ancestral-"));
+  const env = { PATH: process.env.PATH, HOME: cwd };
+  const local = (...args) => execFileSync("git", args, { cwd, env, encoding: "utf8" }).trim();
+  try {
+    local("init", "-q", "--initial-branch=trabalho", "--object-format=sha256");
+    local("config", "core.hooksPath", ".githooks");
+    local("config", "user.name", "Testes");
+    local("config", "user.email", "testes@localhost");
+    const tree = local("write-tree");
+    const criar = (texto, ...ancestral) => local("commit-tree", tree, "-m", texto, ...ancestral);
+    const base = criar("base");
+    const outro = criar("outro histórico");
+    const atual = criar("avanço", "-p", base);
+    local("update-ref", "HEAD", atual);
+    const enviar = (anterior) => spawnSync(join(process.cwd(), ".githooks/pre-push"), [], {
+      cwd, env, encoding: "utf8", timeout: 5000,
+      // A referência final interrompe a prova sem iniciar a suíte de novo.
+      input: `HEAD ${atual} refs/heads/trabalho ${anterior}\nHEAD ${atual} refs/heads/main ${base}\n`,
+    });
+    const recusa = enviar(outro);
+    assert.equal(recusa.status, 1);
+    assert.match(recusa.stderr, /reescrita de histórico/);
+    for (const anterior of [base, "0".repeat(atual.length)]) {
+      const permissao = enviar(anterior);
+      assert.equal(permissao.status, 1);
+      assert.match(permissao.stderr, /Push direto para main bloqueado/);
+    }
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
 });
 
 test("a governança tem seu próprio workspace mesmo dentro de outro projeto", () => {
