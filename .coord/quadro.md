@@ -57,3 +57,7 @@ T-0048 · [Retorno do R-0046](recados/R-0046-retorno.md). Correção concluída 
 T-0049 a T-0051 · [Validação do primeiro lote](tarefas/T-0049.md). Conferir a governança isolada e manter a suíte completa da aplicação. RF-20 e RN-ENT-01 continuam como critérios de regressão da entrega.
 
 T-0051 · [Revisão do manifesto](recados/R-0049-revisao.md) e [retorno do isolamento](recados/R-0049-isolamento-retorno.md). Proposta de governança testada em branch separada. Integração pendente.
+
+## Publicação do simulador 0.7.0
+
+T-0056 · RF-01, RF-02 e RN-CUSTO-001. [Acesso à versão avulsa](tarefas/T-0056.md). Manter a publicação do simulador separada da ativação do serviço e dos incrementos da próxima versão.
