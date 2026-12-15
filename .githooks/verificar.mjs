@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { accessSync, constants, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { accessSync, constants, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -41,6 +41,26 @@ test("o hook de envio rejeita a main antes de iniciar a suíte", () => {
   });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /Push direto para main bloqueado/);
+});
+
+test("a governança tem seu próprio workspace mesmo dentro de outro projeto", () => {
+  const root = mkdtempSync(join(tmpdir(), "arturo-pnpm-"));
+  try {
+    writeFileSync(join(root, "pnpm-workspace.yaml"), "packages: ['*']\n");
+    const hooks = join(root, "copia", ".githooks");
+    mkdirSync(hooks, { recursive: true });
+    for (const file of ["package.json", "pnpm-workspace.yaml"])
+      copyFileSync(join(".githooks", file), join(hooks, file));
+    const modules = execFileSync("pnpm", ["--dir", hooks, "root", "--workspace-root"], {
+      cwd: root,
+      encoding: "utf8",
+      env: { PATH: process.env.PATH, HOME: root, npm_config_offline: "true" },
+      timeout: 10000,
+    });
+    assert.equal(modules.trim(), join(hooks, "node_modules"));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test("a preferência do Git não oculta um manifesto fora do commit", () => {

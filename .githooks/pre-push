@@ -49,6 +49,7 @@ else
     exit 1
   fi
   conferir_manifesto .githooks/package.json
+  conferir_manifesto .githooks/pnpm-workspace.yaml
   pnpm --dir .githooks check
 fi
 conferir_revisao
