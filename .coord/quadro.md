@@ -53,3 +53,5 @@ T-0045 · [Retorno da atualização do Caderno](recados/R-0042-retorno.md). Conf
 T-0046 a T-0048 · RF-04, RF-06, RF-19 e RN-SEG-01. [Contas temporárias nos testes](tarefas/T-0046.md). Gerar uma senha por conta e verificar o acesso após sair e entrar de novo.
 
 T-0048 · [Retorno do R-0046](recados/R-0046-retorno.md). Correção concluída na cópia local.
+
+T-0049 a T-0051 · [Validação do primeiro lote](tarefas/T-0049.md). Conferir a governança isolada e manter a suíte completa da aplicação. RF-20 e RN-ENT-01 continuam como critérios de regressão da entrega.
