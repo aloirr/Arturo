@@ -6,7 +6,17 @@ Em 2026-12-15 UTC, a [página da versão](https://github.com/aloirr/Arturo/relea
 
 A revisão publicada `d3f26c9ac1631053ee651ff6e5155dbbc6650c3b842ba2690732e2e7056fd860` foi validada localmente com PostgreSQL 16 e 17. O serviço com login aguarda ativação. O download funciona sem cadastro.
 
-Os registros abaixo documentam as etapas anteriores. A governança foi integrada pelo [PR 1](https://github.com/aloirr/Arturo/pull/1), com os PRs 29 e 39. Os nove testes de governança passaram no resultado da integração `1572c42a583052a0e179501c0dc479a12ca1cd971cb96127d55a3e9db5064da4`.
+## Integrações na main em 15 de dezembro de 2026 UTC
+
+| Integração | Resultado conferido |
+|---|---|
+| [PR 1](https://github.com/aloirr/Arturo/pull/1) · `1572c42` | Incorporou a governança dos PRs 29 e 39. Passaram as nove verificações do lote. |
+| [PR 49](https://github.com/aloirr/Arturo/pull/49) · `d73ae71` | Reuniu a aplicação publicada, os testes e o download. A proposta passou em 56 testes unitários, 15 de navegador, três integrações de banco e oito provas do pacote. |
+| [PR 54](https://github.com/aloirr/Arturo/pull/54) · `71284fb` | Incorporou a [correção da abertura do banco de teste](../../.coord/recados/R-0098-retorno.md) do PR 50. A aplicação permanece idêntica à tag. |
+
+A conferência de ancestralidade registrou 46 rascunhos incorporados pelo PR 49 e um pelo PR 54. As branches intermediárias apontavam umas para as outras. Cada revisão está na main e não há commits desses rascunhos pendentes de integração. Os alertas sobre dados sintéticos de testes estão documentados nos PRs 49 e 50.
+
+Os registros a seguir descrevem as etapas anteriores.
 
 ## Relatório de desenvolvimento · v0.2.0 local
 

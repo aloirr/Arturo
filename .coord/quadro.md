@@ -69,3 +69,5 @@ T-0092 · RN-GOV-01. O [PR 39](https://github.com/aloirr/Arturo/pull/39) corrige
 T-0093 · [Integração da 0.7.0](tarefas/T-0093.md). Manter a revisão do produto, os avisos e os arquivos públicos conferidos. [Retorno da preparação](recados/R-0093.md).
 
 T-0098 · testes · [Preparação do banco de teste local](tarefas/T-0098.md). RF-06 e RN-SEG-01. Isolar o prazo da inicialização e garantir que o encerramento não concorra com a criação do banco.
+
+T-0103 · gerente-projetos · [Guia da versão avulsa](tarefas/T-0103.md). Conferir a pausa e a retomada, identificar a galeria 0.6.0 e registrar a integração dos lotes.
