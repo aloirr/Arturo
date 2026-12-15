@@ -1,4 +1,14 @@
-# Relatório de desenvolvimento · v0.2.0 local
+# Entrega do Arturo
+
+## Simulador 0.7.0 publicado
+
+Em 2026-12-15 UTC, a [página da versão](https://github.com/aloirr/Arturo/releases/tag/v0.7.0) e o [download do simulador](https://arturo.macuxifdv.com.br/baixar) foram conferidos em HTTPS. O ZIP contém o HTML, os avisos e o inventário de somas. Seu SHA-256 é `d806130b5e9ea4b85bc83f84d0fd055a1b368533d48e0c5016c3965bf5912b62`. Consulte o [guia de uso](../../README.md#experimentar-sem-conta).
+
+A revisão publicada `d3f26c9ac1631053ee651ff6e5155dbbc6650c3b842ba2690732e2e7056fd860` foi validada localmente com PostgreSQL 16 e 17. O serviço com login aguarda ativação. O download funciona sem cadastro.
+
+Os registros abaixo documentam as etapas anteriores. A governança foi integrada pelo [PR 1](https://github.com/aloirr/Arturo/pull/1), com os PRs 29 e 39. Os nove testes de governança passaram no resultado da integração `1572c42a583052a0e179501c0dc479a12ca1cd971cb96127d55a3e9db5064da4`.
+
+## Relatório de desenvolvimento · v0.2.0 local
 
 Escopo testado no Chromium local com dados fictícios. Suíte com 21 testes de domínio, governança e API, mais 9 testes do navegador. Casos e instruções em README.md e docs/produto/escopo.md. Capturas de referência da demonstração em claro e escuro. Correções internas de pausa, seleção de equipe, curvas e transição de tema. Sem medição histórica de CI, PostgreSQL ou testes de provedores reais.
 

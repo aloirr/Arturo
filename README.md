@@ -1,8 +1,18 @@
-# Arturo · 0.7.0 em desenvolvimento
+# Arturo · 0.7.0
 
-[Ver a galeria da versão pessoal](docs/telas/README.md)
+O Arturo permite planejar uma tarefa em português e simular o trabalho de uma equipe. As cotas e o progresso são ilustrativos. O painel não envia pedidos a provedores de IA.
 
-Central de agentes em português. O painel simula o trabalho da equipe, as cotas e o progresso. Nenhuma solicitação sai para provedores de IA.
+**[Baixar o simulador para abrir no navegador](https://arturo.macuxifdv.com.br/baixar)** · [Versão no GitHub](https://github.com/aloirr/Arturo/releases/tag/v0.7.0) · [Galeria da versão pessoal](docs/telas/README.md)
+
+## Experimentar sem conta
+
+1. Baixe o ZIP e extraia a pasta `Arturo-0.7.0`. Abra `index.html` no navegador. O simulador funciona sem internet.
+2. Em **Visão geral**, escreva um pedido de exemplo e clique em **Executar**. Use **Pausar** para interromper a simulação.
+3. Em **Histórico**, selecione a tarefa e escolha **Continuar simulação**.
+
+A demonstração reinicia quando você fecha ou recarrega a aba. Para conservar projetos e tarefas, use a conta local descrita abaixo.
+
+O [endereço do Arturo](https://arturo.macuxifdv.com.br/) leva à página da versão no GitHub enquanto o serviço com login aguarda ativação. Há também uma [cópia do ZIP no repositório](https://github.com/aloirr/Arturo/raw/67d9e60a0dd35f92312a1b3dc756b78e5c0a8378eb96ce05c45ec75d3a51a9ee/docs/Arturo-simulador-0.7.0.zip).
 
 ## Serviço com PostgreSQL
 
@@ -49,9 +59,9 @@ Abra **Maestro** para explorar nove perfis, editar modelos e escolher a conta pr
 
 Em **Agentes**, veja o estado de cada integração. Consulte o [guia de diagnóstico do Codex](docs/decisoes/0003-conexoes.md) para habilitar a verificação opcional no computador pessoal. Todos os prompts continuam locais.
 
-## Experimentar sem conta
+## Desenvolvimento da interface
 
-Rode `pnpm dev` e acesse http://127.0.0.1:3400 ou abra `apps/web/dist/index.html` após `pnpm build`. O HTML avulso funciona sem servidor e restaura a demonstração ao recarregar. Nos dois modos, os interruptores são ilustrativos e não concedem permissões de execução.
+Com as dependências instaladas, rode `pnpm dev` e acesse http://127.0.0.1:3400 ou abra `apps/web/dist/index.html` após `pnpm build`. Os interruptores da demonstração são ilustrativos e não concedem permissões de execução.
 
 ## Verificar a entrega
 
