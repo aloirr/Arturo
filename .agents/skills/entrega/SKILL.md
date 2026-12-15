@@ -6,7 +6,7 @@ description: Lote pronto, com responsáveis e revisão identificados.
 
 Lote pronto, com responsáveis e revisão identificados.
 
-Rodar pnpm check, verificar todos os pareceres aplicáveis, pendências, reversão e versão.
+No lote inicial, antes do manifesto da aplicação, configurar `git config core.hooksPath .githooks` e rodar `pnpm --dir .githooks check`. O comando aceita apenas a governança e o README. A partir do manifesto da aplicação, rodar `pnpm check` na raiz. Verificar os pareceres aplicáveis, as pendências, a reversão e a versão.
 
 Relatório por SHA. Simular falha de etapa e confirmar que bloqueia o fechamento. Não publicar sem autorização.
 
