@@ -4,6 +4,7 @@ import { personal } from "../../apps/api/src/personal";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { testAccount } from "../support/account";
 
 test("RF-11 configuração, contas distintas, perfis e histórico no modo simulado", async ({
   page,
@@ -15,7 +16,7 @@ test("RF-11 configuração, contas distintas, perfis e histórico no modo simula
   let app = first;
   try {
     await personal(first, 3493, join(folder, "db"));
-    const credentials = { username: "visitante", password: "Apenas!ficticio" };
+    const credentials = testAccount("visitante");
     const reg = await first.inject({
       url: "/v1/register",
       method: "POST",

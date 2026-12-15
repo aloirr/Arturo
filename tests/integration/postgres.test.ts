@@ -4,6 +4,7 @@ import { makeApp } from "../../apps/api/src/app";
 import { database, restrict } from "../../apps/api/src/database";
 import { personal } from "../../apps/api/src/personal";
 import { version } from "../../package.json";
+import { testAccount } from "../support/account";
 
 const url = process.env.ARTURO_TEST_DATABASE_URL;
 if (!url || !new URL(url).pathname.endsWith("_test"))
@@ -35,7 +36,7 @@ test("RN-SEG-02 a aplicação não administra o banco e a transação devolve a 
 test("RF-18 saúde, concorrência por conta, isolamento e retomada após reinício", async () => {
   const host = "127.0.0.1:3401";
   let app = makeApp(true);
-  const user = () => ({ username: randomUUID().slice(0, 18), password: randomUUID() });
+  const user = () => testAccount(randomUUID().slice(0, 18));
   const first = user();
   const second = user();
   const request = (path: string, username: string, cookie = "", payload?: object) =>
@@ -89,7 +90,7 @@ test("RF-18 saúde, concorrência por conta, isolamento e retomada após reiníc
 }, 15000);
 
 test("RF-19 o serviço via proxy só aceita contas existentes e mantém o caderno separado por projeto", async () => {
-  const user = { username: randomUUID().slice(0, 12), password: randomUUID() };
+  const user = testAccount(randomUUID().slice(0, 12));
   const direct = makeApp("service");
   const local = "127.0.0.1:3401";
   const host = "arturo.example";

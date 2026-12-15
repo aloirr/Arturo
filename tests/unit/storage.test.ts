@@ -7,6 +7,7 @@ import { makeApp } from "../../apps/api/src/app";
 import { personal } from "../../apps/api/src/personal";
 import { database, restrict } from "../../apps/api/src/database";
 import { issue, session } from "../../apps/api/src/auth";
+import { testAccount } from "../support/account";
 
 test("RN-SEG-01 o papel restrito não lê os dados de outro proprietário", async () => {
   const db = await database();
@@ -45,7 +46,7 @@ test("RF-04/05 sessão, custo, idempotência, isolamento e reinício do banco", 
         cookie,
       },
     });
-  const alice = { username: "alice", password: "Exemplo!local123" };
+  const alice = testAccount("alice");
   try {
     await personal(app, 3401, join(dir, "db"));
     expect((await call("workspace")).statusCode).toBe(401);
@@ -53,7 +54,8 @@ test("RF-04/05 sessão, custo, idempotência, isolamento e reinício do banco", 
       (await app.inject({ method: "POST", url: "/v1/register", headers: { host }, payload: alice }))
         .statusCode,
     ).toBe(403);
-    expect((await call("register", { ...alice, password: "curta" })).statusCode).toBe(400);
+    const tooShort = { ...alice, password: alice.password.slice(0, 11) };
+    expect((await call("register", tooShort)).statusCode).toBe(400);
     const login = await call("register", alice);
     expect(login.statusCode).toBe(200);
     const cookie = String(login.headers["set-cookie"]).split(";")[0];
@@ -82,16 +84,17 @@ test("RF-04/05 sessão, custo, idempotência, isolamento e reinício do banco", 
       prompt: task.prompt,
       paused: true,
     });
-    const bob = String(
-      (await call("register", { ...alice, username: "bob" })).headers["set-cookie"],
-    ).split(";")[0];
+    const bob = String((await call("register", testAccount("bob"))).headers["set-cookie"]).split(
+      ";",
+    )[0];
     expect((await call("workspace", undefined, bob, "bob")).json().jobs).toEqual([]);
     expect((await call(`tasks/${task.id}/resume`, {}, bob, "bob")).statusCode).toBe(404);
     expect((await call("tasks", task, bob, "bob")).statusCode).toBe(404);
     expect((await call("projects", { name: "Outra aba" }, bob, "alice")).statusCode).toBe(401);
     expect((await call("logout", {}, cookie)).statusCode).toBe(200);
     expect((await call("workspace", undefined, cookie)).statusCode).toBe(401);
-    expect((await call("login", { ...alice, password: "Senha!incorreta" })).statusCode).toBe(401);
+    const wrong = { ...alice, password: `${alice.password}!` };
+    expect((await call("login", wrong)).statusCode).toBe(401);
     expect((await call("login", alice)).statusCode).toBe(200);
   } finally {
     await app.close();

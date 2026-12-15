@@ -6,6 +6,7 @@ import { makeApp } from "../../apps/api/src/app";
 import { personal } from "../../apps/api/src/personal";
 import { classify, configuredProbe } from "../../apps/api/src/connections";
 import { evaluate } from "../../packages/policies/src";
+import { testAccount } from "../support/account";
 
 test("RF-08 aceita somente a resposta exata do ChatGPT com sucesso", () => {
   expect(classify(0, "Logged in using ChatGPT\n")).toBe("chatgpt");
@@ -46,8 +47,7 @@ test("RF-08 exige conta prévia, sessão e origem, filtra a resposta e mantém o
     });
   const create = async (username: string) =>
     String(
-      (await call(username, "", { username, password: "Exemplo!local123" }, "/v1/register"))
-        .headers["set-cookie"],
+      (await call(username, "", testAccount(username), "/v1/register")).headers["set-cookie"],
     ).split(";")[0];
   try {
     await personal(app, 3401, join(folder, "db"), probe);

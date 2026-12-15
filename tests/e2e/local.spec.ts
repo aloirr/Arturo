@@ -1,13 +1,20 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { makeApp } from "../../apps/api/src/app";
 import { personal } from "../../apps/api/src/personal";
+import { testAccount } from "../support/account";
 
 const url = "http://127.0.0.1:3492";
 const api = makeApp(true);
 let folder: string;
+
+async function fillAccount(page: Page, account: ReturnType<typeof testAccount>) {
+  await page.getByLabel("Usuário").fill(account.username);
+  await page.getByLabel("Senha", { exact: true }).fill(account.password);
+}
+
 test.beforeAll(async () => {
   folder = await mkdtemp(join(tmpdir(), "arturo-ui-"));
   await personal(api, 3492, join(folder, "postgres"));
@@ -24,17 +31,14 @@ test("RF-06 sessão local, tarefa, pausa e retomada depois de sair", async ({ pa
   });
   page.on("request", (request) => expect(new URL(request.url()).origin).toBe(url));
   const button = (name: string) => page.getByRole("button", { name, exact: true });
-  const signin = async () => {
-    await page.getByLabel("Usuário").fill("visitante");
-    await page.getByLabel("Senha", { exact: true }).fill("Demonstração!1234");
-  };
+  const account = testAccount("visitante");
   await page.setViewportSize({ width: 1366, height: 820 });
   await page.goto(url);
   await expect(button("Entrar")).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: "test-results/conta.png", fullPage: true });
   await button("Criar conta local").click();
-  await signin();
+  await fillAccount(page, account);
   await button("Criar conta").click();
   await expect(button("IA simulada")).toBeVisible();
   await button("Selecionar projeto").click();
@@ -55,7 +59,7 @@ test("RF-06 sessão local, tarefa, pausa e retomada depois de sair", async ({ pa
   await button("Sair da conta").click();
   await expect(button("Entrar")).toBeVisible();
   await page.reload();
-  await signin();
+  await fillAccount(page, account);
   await button("Entrar").click();
   await button("Ver histórico").click();
   await expect(page.locator(".item")).toHaveCount(1);
@@ -72,8 +76,7 @@ test("conta local em celular, foco e erro de autenticação", async ({ page }) =
   await page.screenshot({ path: "test-results/conta-mobile.png", fullPage: true });
   await page.keyboard.press("Tab");
   await expect(page.getByLabel("Usuário")).toBeFocused();
-  await page.getByLabel("Usuário").fill("outra-conta");
-  await page.getByLabel("Senha", { exact: true }).fill("Senha!teste1234");
+  await fillAccount(page, testAccount("outra-conta"));
   await page.keyboard.press("Enter");
   await expect(page.getByRole("alert")).toHaveText("Usuário ou senha inválidos.");
 });
@@ -90,8 +93,7 @@ test("RF-09 conexões locais em claro, escuro e celular, sem verificação autom
   await page.goto(url);
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   await button("Criar conta local").click();
-  await page.getByLabel("Usuário").fill("convidado");
-  await page.getByLabel("Senha", { exact: true }).fill("Demonstração!1234");
+  await fillAccount(page, testAccount("convidado"));
   await button("Criar conta").click();
   await button("Agentes").click();
   await expect(button("Verificar login")).toBeVisible();

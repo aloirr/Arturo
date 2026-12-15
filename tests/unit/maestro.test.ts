@@ -6,6 +6,7 @@ import { catalog, preferences, profileNames } from "../../packages/contracts/src
 import { makeApp } from "../../apps/api/src/app";
 import { personal } from "../../apps/api/src/personal";
 import { accountProbe, claudeSignedIn } from "../../apps/api/src/connections";
+import { testAccount } from "../support/account";
 
 const models = Object.fromEntries(catalog.map((a) => [a, "Automático"]));
 const choice = { models, profile: profileNames[0], primary: "auto" };
@@ -57,8 +58,7 @@ test("RF-10 exige verificação atual, não aceita conta de outro usuário e rem
     });
   const register = async (username: string) =>
     String(
-      (await call(username, "", { username, password: "Ficticia!local123" }, "/v1/register"))
-        .headers["set-cookie"],
+      (await call(username, "", testAccount(username), "/v1/register")).headers["set-cookie"],
     ).split(";")[0];
   try {
     await personal(app, 3401, join(folder, "db"));

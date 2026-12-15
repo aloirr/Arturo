@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { generateKeyPairSync, sign, randomUUID } from "node:crypto";
+import { generateKeyPairSync, sign } from "node:crypto";
 import { once } from "node:events";
 import {
   copyFileSync,
@@ -16,6 +16,7 @@ import { request as httpRequest } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { archiveName, json, revision } from "../../apps/api/manifest.mjs";
+import { testAccount } from "../support/account.ts";
 import { proxy, checkBrowser } from "./browser.mjs";
 import { startCluster } from "./cluster.mjs";
 
@@ -189,8 +190,8 @@ async function probe(port, origin) {
 }
 
 async function exercise(cluster) {
-  const account = { username: "amostra", password: randomUUID() };
-  const second = { username: "outra", password: randomUUID() };
+  const account = testAccount("amostra");
+  const second = testAccount("outra");
   const migrate = () =>
     execFileSync(process.execPath, ["apps/api/src/migrate.mjs"], {
       cwd: accepted,

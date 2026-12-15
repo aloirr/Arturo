@@ -8,6 +8,7 @@ import { personal } from "../../apps/api/src/personal";
 import type { Engine } from "../../apps/api/src/local";
 import { eligibleLocal } from "../../packages/policies/src";
 import type { Studio, Phase } from "../../packages/contracts/src";
+import { testAccount } from "../support/account";
 
 const project = "Meu projeto";
 const work = {
@@ -56,8 +57,7 @@ test("RF-13 a RF-16 caderno, agendamento, aprovação, retomada e isolamento de 
     });
   const register = async (username: string) =>
     String(
-      (await call({ username, password: "Exemplo!Teste123" }, "/v1/register", username, ""))
-        .headers["set-cookie"],
+      (await call(testAccount(username), "/v1/register", username, "")).headers["set-cookie"],
     ).split(";")[0];
   const list = { action: "read", project };
   const read = async () => (await call(list)).json<Studio>();

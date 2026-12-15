@@ -7,6 +7,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { strict as assert } from "node:assert";
 import type { Run } from "../../packages/contracts/src";
+import { testAccount } from "../support/account";
 
 const engine = await localEngine(process.env.ARTURO_ENGINE);
 if (!engine) throw Error("Modelo local ausente");
@@ -34,7 +35,7 @@ const call = async (payload: object, url = "/v1/studio") => {
 };
 try {
   await personal(app, 3495, join(dir, "db"));
-  const login = await call({ username, password: "Somente!Teste123" }, "/v1/register");
+  const login = await call(testAccount(username), "/v1/register");
   cookie = String(login.headers["set-cookie"]).split(";")[0];
   await app.close();
   app = makeApp(true);

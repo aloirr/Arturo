@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { makeApp } from "../../apps/api/src/app";
 import { personal } from "../../apps/api/src/personal";
 import { localEngine, type Engine } from "../../apps/api/src/local";
+import { testAccount } from "../support/account";
 
 test.use({ locale: "pt-BR" });
 test("RF-17 salva o caderno, revisa o resultado, exporta e recupera o histórico", async ({
@@ -14,8 +15,7 @@ test("RF-17 salva o caderno, revisa o resultado, exporta e recupera o histórico
   const dir = await mkdtemp(join(tmpdir(), "arturo-estudio-"));
   const url = "http://127.0.0.1:3494";
   let app = makeApp(true);
-  const username = "visitante",
-    password = "Apenas!Teste123";
+  const { username, password } = testAccount("visitante");
   try {
     await personal(app, 3494, join(dir, "db"));
     const created = await app.inject({
