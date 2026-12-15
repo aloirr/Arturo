@@ -67,3 +67,5 @@ T-0065 · RF-01 e RN-CUSTO-001. [Download do simulador 0.7.0](tarefas/T-0065.md)
 T-0092 · RN-GOV-01. O [PR 39](https://github.com/aloirr/Arturo/pull/39) corrige o reconhecimento da main no commit e valida a ancestralidade das branches no envio. Integrado ao [primeiro lote](https://github.com/aloirr/Arturo/pull/1) com a validação inicial do [PR 29](https://github.com/aloirr/Arturo/pull/29).
 
 T-0093 · [Integração da 0.7.0](tarefas/T-0093.md). Manter a revisão do produto, os avisos e os arquivos públicos conferidos. [Retorno da preparação](recados/R-0093.md).
+
+T-0098 · testes · [Preparação do banco de teste local](tarefas/T-0098.md). RF-06 e RN-SEG-01. Isolar o prazo da inicialização e garantir que o encerramento não concorra com a criação do banco.
