@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { accessSync, constants, readFileSync } from "node:fs";
+import { accessSync, constants, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { check } from "../scripts/guardiao.mjs";
 
@@ -39,4 +41,35 @@ test("o hook de envio rejeita a main antes de iniciar a suíte", () => {
   });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /Push direto para main bloqueado/);
+});
+
+test("a preferência do Git não oculta um manifesto fora do commit", () => {
+  const root = mkdtempSync(join(tmpdir(), "arturo-guardiao-"));
+  const cwd = join(root, "copia");
+  const env = { PATH: process.env.PATH, HOME: root };
+  try {
+    execFileSync("git", ["clone", "-q", "--no-local", "--depth=1", ".", cwd], { env });
+    const config = (key, value) => execFileSync("git", ["config", key, value], { cwd, env });
+    config("core.hooksPath", ".githooks");
+    config("status.showUntrackedFiles", "no");
+    writeFileSync(join(cwd, "package.json"), "{}\n", { flag: "wx" });
+    const reject = (reason) => {
+      const result = spawnSync(join(process.cwd(), ".githooks/pre-push"), [], {
+        cwd,
+        env,
+        input: "",
+        encoding: "utf8",
+        timeout: 5000,
+      });
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, reason);
+    };
+    reject(/checkout limpo/);
+    const exclude = join(root, "ignorar");
+    writeFileSync(exclude, "/package.json\n");
+    config("core.excludesFile", exclude);
+    reject(/não pertence à revisão/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
