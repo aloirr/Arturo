@@ -49,3 +49,5 @@ T-0041 · [Retorno das correções](recados/R-0037-retorno.md). Revisão local, 
 T-0042 a T-0045 · RF-19 e RN-UI-02. [Edição durante a atualização do Caderno](tarefas/T-0042.md). Revisão de concorrência, foco e redundâncias.
 
 T-0045 · [Retorno da atualização do Caderno](recados/R-0042-retorno.md). Conferência do candidato local por SHA.
+
+T-0046 a T-0048 · RF-04, RF-06, RF-19 e RN-SEG-01. [Contas temporárias nos testes](tarefas/T-0046.md). Gerar uma senha por conta e verificar o acesso após sair e entrar de novo.
