@@ -61,3 +61,5 @@ T-0051 · [Revisão do manifesto](recados/R-0049-revisao.md) e [retorno do isola
 ## Publicação do simulador 0.7.0
 
 T-0056 · RF-01, RF-02 e RN-CUSTO-001. [Acesso à versão avulsa](tarefas/T-0056.md). Manter a publicação do simulador separada da ativação do serviço e dos incrementos da próxima versão.
+
+T-0065 · RF-01 e RN-CUSTO-001. [Download do simulador 0.7.0](tarefas/T-0065.md). Acesso temporário pelo domínio à versão oficial no GitHub.
