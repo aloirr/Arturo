@@ -8,11 +8,11 @@ O primeiro lote traz os Guardiões, mas o manifesto da aplicação só chega no 
 
 ## Decisão proposta
 
-No clone da proposta, configure `git config core.hooksPath .githooks`. Para conferir o primeiro lote, use `pnpm --dir .githooks check` a partir da raiz, com Node 24 e pnpm 11.25.0. O manifesto local aos hooks usa os testes do Node e não tem dependências externas. O mapa aceita apenas os caminhos da governança e o README inicial.
+No clone da proposta, configure `git config core.hooksPath .githooks`. Para conferir o primeiro lote, use `pnpm --dir .githooks check` a partir da raiz, com Node 24 e pnpm 11.25.0. O manifesto em `.githooks` usa os testes do Node e não tem dependências externas. A verificação inicial aceita apenas os caminhos da governança e o README.
 
-Quando existe `package.json` na raiz, o hook exige `pnpm check` na aplicação. Se o manifesto da aplicação já existiu ou o workspace está presente, a ausência desse arquivo bloqueia o envio antes de chamar o pnpm. Uma falha da suíte interrompe o envio.
+O hook seleciona o manifesto pelo commit e confere o arquivo local antes de chamar o pnpm. Com `package.json` na raiz da revisão, exige `pnpm check` na aplicação. Se o manifesto da aplicação já existiu ou o workspace está presente, a ausência desse arquivo bloqueia o envio. Uma falha da suíte interrompe o envio.
 
-O hook exige uma cópia limpa no mesmo commit antes e depois da execução. Cada referência enviada precisa apontar para o commit em avaliação. O destino `main` segue bloqueado. Os ensaios usam repositórios descartáveis em disco. Nenhum deles constitui autorização para publicar ou integrar.
+O hook exige uma cópia limpa no mesmo commit antes e depois da execução. Cada referência criada ou atualizada precisa apontar para o commit em avaliação. O destino `main` segue bloqueado, inclusive para exclusões. Os ensaios usam repositórios descartáveis em disco. Nenhum deles constitui autorização para publicar ou integrar.
 
 ## Reversão
 
