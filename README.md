@@ -11,7 +11,7 @@ O Arturo permite planejar uma tarefa em português e simular o trabalho de uma e
 3. Em **Atividade ao vivo**, clique no ícone de pausa ao lado da tarefa. Com o leitor de tela, procure o botão **Pausar**.
 4. Clique em **Ver histórico**, selecione a tarefa pausada e escolha **Continuar simulação**.
 
-A demonstração reinicia quando você fecha ou recarrega a aba. Para conservar projetos e tarefas, use a conta local descrita abaixo.
+A demonstração reinicia quando você fecha ou recarrega a aba. Para continuar outro dia sem criar conta, [experimente a prévia com busca e cópia em arquivo](docs/previas/README.md). A conta local descrita abaixo salva projetos e tarefas no computador.
 
 O [endereço do Arturo](https://arturo.macuxifdv.com.br/) leva à página da versão no GitHub enquanto o serviço com login aguarda ativação. Há também uma [cópia do ZIP no repositório](https://github.com/aloirr/Arturo/raw/67d9e60a0dd35f92312a1b3dc756b78e5c0a8378eb96ce05c45ec75d3a51a9ee/docs/Arturo-simulador-0.7.0.zip).
 
