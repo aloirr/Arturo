@@ -51,3 +51,9 @@ Os lotes T-0038 a T-0040 corrigiram esses pontos. O ensaio do pacote em b125f42 
 ### Revisão de dc2d74d
 
 Em 2026-12-14 UTC, os 72 testes e o ensaio do pacote passaram. A revisão ainda apontou uma janela de perda de texto durante a atualização manual, repetições e um desalinhamento em 390 px. Os lotes T-0042 a T-0044 corrigiram esses pontos e incluíram uma prova com resposta retida. No ensaio de 3535048, a edição ficou suspensa durante a atualização e voltou após o carregamento da nota. As margens dos cartões mantiveram o alinhamento com uma tarefa de título longo.
+
+### Contas temporárias de teste
+
+Em 2026-12-15 UTC, a revisão `6d88c19a935ad199eb073ad541dd65d98d024ac62ce99b1c9334e4c96d86b124` passou em 56 testes unitários, 15 no Chromium e três no PostgreSQL 17. O ensaio do pacote passou com dados descartáveis. A API respondeu 400 ao cadastro com senha curta, 401 à senha incorreta de formato válido e 200 à entrada com a senha cadastrada.
+
+Os dois casos novos verificam a geração de senhas distintas por conta e a validade da senha quando o UUID não contém letras. A [decisão de teste](../decisoes/0007-servico.md#validação-e-reversão-locais) preserva o contrato de autenticação do produto.

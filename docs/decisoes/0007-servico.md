@@ -48,6 +48,8 @@ A opção `--extrair` recebe uma nova pasta em diretório de confiança. O verif
 
 ## Validação e reversão locais
 
+Os testes de autenticação criam cada conta com `testAccount` em `tests/support/account.ts`. O gerador acrescenta uma letra e um símbolo a um UUID aleatório para atender ao contrato mesmo quando o UUID contém apenas dígitos e hifens. Para testar um novo login, reutilize a conta criada no início do caso. O gerador fica fora do pacote da aplicação.
+
 Use Linux com Node 24, pnpm 11.25, Git com suporte a SHA-256, GNU tar, zstd, OpenSSL, Chromium e PostgreSQL 17 com `initdb` e `pg_ctl` disponíveis a um usuário sem privilégios. Se necessário, defina `CHROMIUM_PATH` para o executável e `ARTURO_PGBIN` para a pasta de binários do PostgreSQL. Por padrão o ensaio consulta `pg_config --bindir`.
 
 ```sh

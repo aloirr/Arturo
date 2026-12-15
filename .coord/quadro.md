@@ -51,3 +51,5 @@ T-0042 a T-0045 · RF-19 e RN-UI-02. [Edição durante a atualização do Cadern
 T-0045 · [Retorno da atualização do Caderno](recados/R-0042-retorno.md). Conferência do candidato local por SHA.
 
 T-0046 a T-0048 · RF-04, RF-06, RF-19 e RN-SEG-01. [Contas temporárias nos testes](tarefas/T-0046.md). Gerar uma senha por conta e verificar o acesso após sair e entrar de novo.
+
+T-0048 · [Retorno do R-0046](recados/R-0046-retorno.md). Correção concluída na cópia local.
