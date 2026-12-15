@@ -1,8 +1,43 @@
 #!/bin/sh
 set -eu
+head=$(git rev-parse --verify HEAD)
 while read -r local_ref local_sha remote_ref remote_sha; do
- case "$remote_ref" in
- refs/heads/main) echo "Push direto para main bloqueado" >&2; exit 1 ;;
- esac
+  if [ "$remote_ref" = refs/heads/main ]; then
+    echo "Push direto para main bloqueado" >&2
+    exit 1
+  fi
+  if [ "$local_ref" != "(delete)" ]; then
+    commit=$(git rev-parse --verify "$local_sha^{commit}")
+    if [ "$commit" != "$head" ]; then
+      echo "Confira a revisão enviada no checkout correspondente" >&2
+      exit 1
+    fi
+  fi
 done
-pnpm check
+
+conferir_revisao() {
+  atual=$(git rev-parse --verify HEAD)
+  alteracoes=$(git status --porcelain)
+  if [ "$atual" != "$head" ] || [ -n "$alteracoes" ]; then
+    echo "A validação exige a revisão original e o checkout limpo" >&2
+    exit 1
+  fi
+}
+
+conferir_revisao
+if [ -f package.json ]; then
+  pnpm check
+else
+  # O pnpm pode instalar dependências do workspace antes de iniciar o script.
+  manifesto=$(git log -1 --format=%H HEAD -- package.json)
+  if [ -n "$manifesto" ] || [ -e pnpm-workspace.yaml ]; then
+    echo "A aplicação precisa do package.json da raiz" >&2
+    exit 1
+  fi
+  if [ ! -f .githooks/package.json ]; then
+    echo "Manifesto da governança ausente" >&2
+    exit 1
+  fi
+  pnpm --dir .githooks check
+fi
+conferir_revisao
