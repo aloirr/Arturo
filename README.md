@@ -2,13 +2,14 @@
 
 O Arturo permite planejar uma tarefa em português e simular o trabalho de uma equipe. As cotas e o progresso são ilustrativos. O painel não envia pedidos a provedores de IA.
 
-**[Baixar o simulador para abrir no navegador](https://arturo.macuxifdv.com.br/baixar)** · [Versão no GitHub](https://github.com/aloirr/Arturo/releases/tag/v0.7.0) · [Galeria da versão pessoal](docs/telas/README.md)
+**[Baixar o simulador para abrir no navegador](https://arturo.macuxifdv.com.br/baixar)** · [Versão no GitHub](https://github.com/aloirr/Arturo/releases/tag/v0.7.0) · [Galeria da versão pessoal 0.6.0](docs/telas/README.md)
 
 ## Experimentar sem conta
 
 1. Baixe o ZIP e extraia a pasta `Arturo-0.7.0`. Abra `index.html` no navegador. O simulador funciona sem internet.
-2. Em **Visão geral**, escreva um pedido de exemplo e clique em **Executar**. Use **Pausar** para interromper a simulação.
-3. Em **Histórico**, selecione a tarefa e escolha **Continuar simulação**.
+2. Em **Visão geral**, escreva um pedido, como “Planejar uma feira de livros”, e clique em **Executar**.
+3. Em **Atividade ao vivo**, clique no ícone de pausa ao lado da tarefa. Com o leitor de tela, procure o botão **Pausar**.
+4. Clique em **Ver histórico**, selecione a tarefa pausada e escolha **Continuar simulação**.
 
 A demonstração reinicia quando você fecha ou recarrega a aba. Para conservar projetos e tarefas, use a conta local descrita abaixo.
 
