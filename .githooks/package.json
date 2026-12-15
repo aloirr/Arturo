@@ -1,0 +1,8 @@
+{
+  "name": "arturo-governanca",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "check": "cd .. && node scripts/coord.mjs verificar && node --test .githooks/verificar.mjs"
+  }
+}

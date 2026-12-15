@@ -1,0 +1,64 @@
+#!/bin/sh
+set -eu
+head=$(git rev-parse --verify HEAD)
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = refs/heads/main ]; then
+    echo "Push direto para main bloqueado" >&2
+    exit 1
+  fi
+  if [ "$local_ref" != "(delete)" ]; then
+    commit=$(git rev-parse --verify "$local_sha^{commit}")
+    if [ "$commit" != "$head" ]; then
+      echo "Confira a revisão enviada no checkout correspondente" >&2
+      exit 1
+    fi
+    # Verifique a ancestralidade das branches cujo identificador remoto não é zero.
+    case "$remote_ref:$remote_sha" in
+      refs/heads/*:*[!0]*)
+        if ! git merge-base --is-ancestor "$remote_sha" "$commit"; then
+          echo "Envio bloqueado por possível reescrita de histórico. Atualize e confira a branch." >&2
+          exit 1
+        fi
+        ;;
+    esac
+  fi
+done
+
+conferir_revisao() {
+  atual=$(git rev-parse --verify HEAD)
+  alteracoes=$(git status --porcelain --untracked-files=all)
+  if [ "$atual" != "$head" ] || [ -n "$alteracoes" ]; then
+    echo "A validação exige a revisão original e o checkout limpo" >&2
+    exit 1
+  fi
+}
+
+conferir_manifesto() {
+  esperado=$(git rev-parse --verify "$head:$1")
+  if [ ! -f "$1" ] || [ -L "$1" ] || [ "$(git hash-object "$1")" != "$esperado" ]; then
+    echo "O manifesto $1 precisa corresponder à revisão enviada" >&2
+    exit 1
+  fi
+}
+
+conferir_revisao
+raiz=$(git ls-tree --name-only "$head" -- package.json)
+if [ -n "$raiz" ]; then
+  conferir_manifesto package.json
+  pnpm check
+else
+  if [ -e package.json ] || [ -L package.json ]; then
+    echo "O package.json local não pertence à revisão enviada" >&2
+    exit 1
+  fi
+  # O pnpm pode instalar dependências do workspace antes de iniciar o script.
+  manifesto=$(git log -1 --format=%H HEAD -- package.json)
+  if [ -n "$manifesto" ] || [ -e pnpm-workspace.yaml ]; then
+    echo "A aplicação precisa do package.json da raiz" >&2
+    exit 1
+  fi
+  conferir_manifesto .githooks/package.json
+  conferir_manifesto .githooks/pnpm-workspace.yaml
+  pnpm --dir .githooks check
+fi
+conferir_revisao

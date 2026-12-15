@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+role=$(git interpret-trailers --parse "$1" | sed -n 's/^Agente: //p')
+test -n "$role" || { echo "Falta o trailer Agente" >&2; exit 1; }
+node scripts/coord.mjs verificar "$role"
