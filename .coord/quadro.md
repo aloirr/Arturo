@@ -55,3 +55,5 @@ T-0046 a T-0048 · RF-04, RF-06, RF-19 e RN-SEG-01. [Contas temporárias nos tes
 T-0048 · [Retorno do R-0046](recados/R-0046-retorno.md). Correção concluída na cópia local.
 
 T-0049 a T-0051 · [Validação do primeiro lote](tarefas/T-0049.md). Conferir a governança isolada e manter a suíte completa da aplicação. RF-20 e RN-ENT-01 continuam como critérios de regressão da entrega.
+
+T-0051 · [Retorno do R-0049](recados/R-0049-retorno.md). Proposta de governança testada em branch separada. Integração pendente.
