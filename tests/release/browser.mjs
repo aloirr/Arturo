@@ -171,6 +171,15 @@ export async function checkBrowser(
     await page.reload();
     await button("Continuar").waitFor();
     await expect(page.locator(".flow h2")).toHaveText("Próxima tarefa");
+    await button("Ver histórico").click();
+    await expect(page.getByRole("heading", { level: 1, name: "Histórico" })).toBeVisible();
+    const query = page.getByRole("searchbox", { name: "Buscar tarefa" });
+    await query.fill("meu projeto");
+    await expect(page.locator("main .item b")).toContainText("prazos médios");
+    await query.fill("prazos medios");
+    await expect(page.getByRole("status")).toHaveText("1 tarefa");
+    await expect(button("Salvar ou reabrir")).toHaveCount(0);
+    await open("Visão geral");
     const project = page.getByLabel("Projeto do caderno");
     for (const [width, height] of [
       [390, 844],
