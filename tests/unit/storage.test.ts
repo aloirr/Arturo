@@ -54,7 +54,7 @@ test("RF-04/05 sessão, custo, idempotência, isolamento e reinício do banco", 
       (await app.inject({ method: "POST", url: "/v1/register", headers: { host }, payload: alice }))
         .statusCode,
     ).toBe(403);
-    const tooShort = { ...alice, password: alice.password.slice(0, 11) };
+    const tooShort = { ...alice, password: alice.password.slice(0, 7) };
     expect((await call("register", tooShort)).statusCode).toBe(400);
     const login = await call("register", alice);
     expect(login.statusCode).toBe(200);

@@ -82,7 +82,7 @@ test("RN-ENT-01 recusa chave, aprovação, conteúdo externo ou assinatura diver
 test("RN-ENT-01 a assinatura sozinha não autoriza outra versão, produto ou migração", () => {
   for (const override of [
     { produto: "erp" },
-    { mail_incluido: true },
+    { mail_incluido: !metadata.mail_incluido },
     { migracao_head: "002-maestro.sql" },
     { aprovado_em_utc: "2026-02-31T10:00:00Z" },
     { issue_numero: 0 },
