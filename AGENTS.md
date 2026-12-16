@@ -4,6 +4,23 @@ Trabalhe em português do Brasil. Use Manaus para comunicação e UTC nos regist
 
 O gerente mantém um quadro único. Antes de editar confira o responsável em .coord/donos.json com node scripts/coord.mjs dono <caminho>. Solicite ações de outros responsáveis por recado. Nunca desligue os Guardiões. Configure git config core.hooksPath .githooks no clone. Os hooks são defesa local, não provam identidade, nem substituem controles do servidor.
 
+## Trabalho sem repetição
+
+Esta regra vale também para tarefas abertas. No início e após **cada compactação**, leia primeiro o último registro da tarefa no [quadro](.coord/quadro.md) ou no PR em andamento. Antes de começar, confira espaço livre, ferramentas, dependências e acesso. Compare o registro com o código local, o commit e a main, os PRs e suas revisões, a versão publicada, a versão em serviço e as execuções em andamento. Confira o resultado de uma operação interrompida antes de decidir o que falta. Acompanhe pelo ID as execuções válidas, sem duplicá-las nem cancelá-las. Uma tarefa aberta, por si só, não justifica refazer uma entrega.
+
+### Um registro por tarefa
+
+O quadro aponta para a ficha vigente de cada T. Atualize a ficha existente em `.coord/tarefas/` ou a seção correspondente do lote. Se a ficha estiver no corpo do PR, edite a mesma seção. Para uma nova ficha no PR, use o rascunho local até a abertura e transfira o registro para a descrição ao abrir. Mantenha um só registro em atualização. Referencie evidências e recados imutáveis por link ou ID.
+
+Após cada avanço ou bloqueio, atualize a data UTC, o responsável, o commit completo, os IDs de PR, issue e execução aplicáveis, os testes e resultados, as pendências e a próxima ação. Separe **implementação**, **revisão**, **publicação** e **validação pelo usuário**. Diferencie o pacote publicado da implantação e o aceite do provedor da confirmação pelo titular. Marque o que ainda não foi comprovado. Não registre segredos nem dados pessoais.
+
+### Uma execução por controle e revisão
+
+- Defina o escopo e verifique a evidência já disponível para o mesmo SHA, ambiente e critério. Execute em paralelo as verificações e revisões independentes. Separe recursos e serialize apenas o que compartilhar estado, portas ou depender de outra etapa.
+- Execute cada controle aplicável uma vez por revisão. Conte os passos já incluídos nas suítes e nos hooks. No Arturo, o hook de pré-envio executa `pnpm check` localmente antes de transmitir o commit da aplicação. A integração com PostgreSQL é uma verificação separada.
+- Antes de repetir, registre o motivo e o alcance. Só valem mudança relevante, falha comprovada, evidência inválida ou exigência do projeto. Repita apenas o necessário e preserve a evidência anterior.
+- Mantenha os testes locais antes do envio, os pareceres no SHA final, os testes obrigatórios, o CI final e as aprovações de cada etapa. Não use Actions para tentativa e erro. Esta regra não concede autorização de merge, publicação, implantação, gasto, exclusão ou cancelamento.
+
 ## Segurança do acesso
 
 1. No painel do servidor a pessoa entra por e-mail. A API verifica a senha gravada sem aplicar a política de criação no login. Para senhas novas em todos os perfis, inclusive o superadministrador, exigir de 8 a 200 caracteres, uma letra e um caractere especial. Ignorar espaços internos no mínimo de oito e recusar espaços nas pontas. Confirmar a nova senha. Ela deve diferir do e-mail e, na troca, da atual. Usar um contrato comum e testar a revalidação pela API.
