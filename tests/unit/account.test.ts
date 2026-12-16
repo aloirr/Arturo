@@ -17,3 +17,10 @@ test("RN-SEG-01 atende ao contrato mesmo quando o UUID não tem letras", () => {
   const account = testAccount("visitante");
   expect(credentials.safeParse(account).success).toBe(true);
 });
+
+test("RN-SEG-05 a criação exige oito caracteres úteis, letra e caractere especial", () => {
+  const sample = testAccount("modelo");
+  for (const password of [sample.password.slice(0, 7), "123456789012!", "somenteletras"]) {
+    expect(credentials.safeParse({ ...sample, password }).success).toBe(false);
+  }
+});
