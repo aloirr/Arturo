@@ -1,7 +1,7 @@
-import { test, expect, type Page } from "@playwright/test";
 import { mkdtemp, rm } from "node:fs/promises";
-import { join } from "node:path";
 import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, type Page, test } from "@playwright/test";
 import { makeApp } from "../../apps/api/src/app";
 import { personal } from "../../apps/api/src/personal";
 import { testAccount } from "../support/account";
@@ -73,12 +73,46 @@ test("RF-06 sessão local, tarefa, pausa e retomada depois de sair", async ({ pa
   await page.reload();
   await fillAccount(page, account);
   await button("Entrar").click();
+  const selected = button("Selecionar projeto");
+  await selected.click();
+  await button("Meu projeto").click();
+  await expect(selected).toHaveText("Meu projeto");
   await button("Ver histórico").click();
   await expect(page.locator(".item")).toHaveCount(1);
+  await expect(button("Salvar ou reabrir")).toHaveCount(0);
   await page.getByRole("button", { name: /Revisar o orçamento/ }).click();
   await button("Continuar simulação").click();
   await expect(button("Pausar")).toBeVisible();
   await expect(page.locator(".taskname")).toContainText("Projeto pessoal");
+  await expect(selected).toHaveText("Projeto pessoal");
+});
+test("RF-21 outra conta na mesma aba começa sem filtros ou tarefas anteriores", async ({
+  page,
+}) => {
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const query = page.getByRole("searchbox", { name: "Buscar tarefa" });
+  const project = page.getByRole("combobox", { name: "Projeto" });
+  const register = async (username: string, prompt: string) => {
+    await button("Criar conta local").click();
+    await fillAccount(page, testAccount(username));
+    await button("Criar conta").click();
+    await page.getByLabel("Descrição da tarefa").fill(prompt);
+    await button("Executar").click();
+    await button("Pausar").click();
+    await expect(button("Continuar")).toBeVisible();
+    await button("Ver histórico").click();
+  };
+  await page.goto(url);
+  await register("historico-a", "Orçamento mensal");
+  await query.fill("orcamento");
+  await project.selectOption({ label: "Meu projeto" });
+  await expect(page.locator("main .item b")).toHaveText(["Orçamento mensal"]);
+  await page.getByRole("button", { name: /Minha conta/ }).click();
+  await button("Sair da conta").click();
+  await register("historico-b", "Programar agenda");
+  await expect(query).toHaveValue("");
+  await expect(project).toHaveValue("");
+  await expect(page.locator("main .item b")).toHaveText(["Programar agenda"]);
 });
 test("conta local em celular, foco e erro de autenticação", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
