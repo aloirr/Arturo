@@ -45,6 +45,7 @@ conferir_revisao
 raiz=$(git ls-tree --name-only "$head" -- package.json)
 if [ -n "$raiz" ]; then
   conferir_manifesto package.json
+  node --test .githooks/seguranca.test.mjs
   pnpm check
 else
   if [ -e package.json ] || [ -L package.json ]; then

@@ -15,7 +15,7 @@ export function check(map, path, owner) {
   const actual = ownerOf(map, path);
   if (!actual || (owner && actual !== owner))
     throw Error(`Responsável inválido ou ambíguo em ${path}`);
-  if (/(^|\/)(\.env.*|.*\.(key|pem|p12))$/i.test(path)) throw Error("Material sensível proibido");
+  if (/(^|\/)(\.env.*|.*\.(key|pem|p12|pfx|jks|keystore)|id_(rsa|ed25519)|\.pgpass|credentials\.json)$/i.test(path)) throw Error("Material sensível proibido");
   if (path.startsWith(".github/workflows/")) throw Error("Actions fora do escopo aprovado");
   return actual;
 }
