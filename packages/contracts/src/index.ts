@@ -19,19 +19,7 @@ export const request = z.strictObject({
 });
 export type Request = z.infer<typeof request>;
 
-export const credentials = z.strictObject({
-  username: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .regex(/^[a-z0-9][a-z0-9_.-]{2,31}$/),
-  password: z
-    .string()
-    .min(12)
-    .max(128)
-    .regex(/\p{L}/u)
-    .regex(/[^\p{L}\p{N}\s]/u),
-});
+export * from "./access";
 export const projectName = z
   .string()
   .trim()
@@ -53,6 +41,7 @@ export type Task = Omit<z.infer<typeof newTask>, "route"> & {
 };
 export type Workspace = {
   username: string;
+  email?: string;
   projects: string[];
   jobs: Task[];
   maestro?: Saved | null;

@@ -184,10 +184,12 @@ export async function studio(app: FastifyInstance, db: Database, key: string, st
   });
 
   app.post("/v1/studio", async (req, res) => {
-    const user = await session(db, req.cookies[key] ?? "");
+    const parsed = studioAction.safeParse(req.body);
+    const activeUser =
+      parsed.success && parsed.data.action !== "read" ? req.headers["x-arturo-user"] : undefined;
+    const user = await session(db, req.cookies[key] ?? "", key, activeUser);
     if (!user || user.username !== req.headers["x-arturo-user"])
       return res.code(401).send({ message: "Entre novamente no Arturo." });
-    const parsed = studioAction.safeParse(req.body);
     if (!parsed.success)
       return res.code(400).send({ message: "Pedido inválido ou rota não autorizada." });
     const input = parsed.data;

@@ -1,4 +1,5 @@
 import type { FastifyRequest } from "fastify";
+import { personalKey } from "./auth";
 
 // O serviço continua em loopback. Somente o proxy local termina o TLS.
 export function accessPolicy(port: number, service: boolean, configured?: string) {
@@ -9,7 +10,7 @@ export function accessPolicy(port: number, service: boolean, configured?: string
   const host = site.host;
   return {
     secure,
-    key: secure ? "__Host-arturo_session" : service ? "arturo_service_session" : "arturo_session",
+    key: secure ? "__Host-arturo_session" : service ? "arturo_service_session" : personalKey,
     html: service
       ? `data-arturo="service" data-registration="${secure ? "closed" : "open"}"`
       : 'data-arturo="local"',

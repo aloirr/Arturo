@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { postgres } from "./postgres";
+import { provision } from "./provision";
 import migrations from "./migrations.json" with { type: "json" };
 import type { Task, Workspace, Saved } from "@arturo/contracts";
 
@@ -68,7 +69,24 @@ export async function assertReady(db: Database, native: boolean) {
     const app = await tx.query(`SELECT 1 FROM pg_roles
       WHERE rolname = current_user AND current_user = 'arturo_app'
         AND NOT (rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb OR rolinherit)
-        AND has_table_privilege('accounts','SELECT') AND has_table_privilege('accounts','INSERT')
+        AND has_table_privilege('accounts','SELECT')
+        AND EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid='accounts'::regclass AND attname='email' AND attnotnull)
+        AND NOT EXISTS (SELECT 1 FROM unnest(ARRAY['username','salt','digest','email','confirmed_at']) AS c
+          WHERE NOT has_column_privilege('accounts',c,'INSERT'))
+        AND NOT EXISTS (SELECT 1 FROM unnest(ARRAY['salt','digest','confirmed_at','failures','locked_until']) AS c
+          WHERE NOT has_column_privilege('accounts',c,'UPDATE'))
+        AND NOT has_column_privilege('accounts','is_admin','UPDATE')
+        AND NOT has_column_privilege('accounts','is_admin','INSERT')
+        AND NOT has_column_privilege('accounts','email','UPDATE')
+        AND has_table_privilege('activations','SELECT')
+        AND has_table_privilege('activations','INSERT')
+        AND has_table_privilege('activations','DELETE')
+        AND NOT has_any_column_privilege('activations','UPDATE')
+        AND has_table_privilege('security_events','INSERT')
+        AND has_table_privilege('security_events','SELECT')
+        AND NOT has_table_privilege('security_events','DELETE')
+        AND NOT has_any_column_privilege('security_events','UPDATE')
+        AND has_column_privilege('sessions','last_used','UPDATE')
         AND has_table_privilege('sessions','SELECT') AND has_table_privilege('sessions','INSERT')
         AND has_table_privilege('sessions','DELETE')`);
     if (!app.rows.length) throw Error("Use o papel restrito arturo_app.");
@@ -76,7 +94,11 @@ export async function assertReady(db: Database, native: boolean) {
   });
 }
 
-export async function migrate(db: Database, native: boolean) {
+export async function migrate(
+  db: Database,
+  native: boolean,
+  initial?: { email: string; previous?: string },
+) {
   await db.transaction(async (tx) => {
     if (native) {
       const role = await tx.query(`SELECT 1 FROM pg_roles WHERE rolname = current_user
@@ -96,8 +118,15 @@ export async function migrate(db: Database, native: boolean) {
     }
     if (native) {
       await tx.exec(`GRANT SELECT ON versions TO arturo_app;
-        GRANT SELECT, INSERT ON accounts TO arturo_app;
-        GRANT SELECT, INSERT, DELETE ON sessions TO arturo_app;`);
+        REVOKE INSERT ON accounts FROM arturo_app;
+        GRANT SELECT, INSERT(username,salt,digest,email,confirmed_at),
+          UPDATE(salt,digest,confirmed_at,failures,locked_until) ON accounts TO arturo_app;
+        GRANT SELECT, INSERT, DELETE, UPDATE(last_used) ON sessions TO arturo_app;
+        GRANT SELECT, INSERT, DELETE ON activations TO arturo_app;
+        GRANT SELECT, INSERT ON security_events TO arturo_app;`);
+      if (initial) await provision(tx, initial.email, initial.previous);
+      // Impede confirmar a migração com contas legadas inacessíveis, mesmo sem configuração.
+      await tx.exec("ALTER TABLE accounts ALTER COLUMN email SET NOT NULL");
     }
   });
 }

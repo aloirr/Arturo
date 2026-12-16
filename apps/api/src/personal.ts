@@ -10,13 +10,14 @@ import {
   type Diagnostic,
   diagnostic,
   checkConnection,
-  credentials,
   newProject,
   newTask,
   taskId,
 } from "@arturo/contracts";
 import { evaluate } from "@arturo/policies";
-import { attemptLimit, authenticate, digest, issue, session } from "./auth";
+import { session } from "./auth";
+import { accessRoutes } from "./access";
+import type { Deliver } from "./mail";
 import { database, restrict, setPaused, snapshot, assertReady, migrationHead } from "./database";
 import { accessPolicy } from "./origin";
 
@@ -31,7 +32,7 @@ const forbidden = { message: "Entre novamente para acessar este espaço." };
 export async function personal(
   app: FastifyInstance,
   port: number,
-  directory?: string | { url: string; origin?: string },
+  directory?: string | { url: string; origin?: string; sendCode?: Deliver },
   probe?: Probe,
   profiles?: AccountProbe,
   station?: Station,
@@ -41,12 +42,6 @@ export async function personal(
     throw Error("O serviço não aceita integrações do computador pessoal.");
   const access = accessPolicy(port, service, service ? directory.origin : undefined);
   const { key, secure } = access;
-  const cookieOptions = {
-    path: secure ? "/" : "/v1",
-    secure,
-    httpOnly: true,
-    sameSite: "strict" as const,
-  };
   const token = (req: FastifyRequest) => req.cookies[key] ?? "";
   const db = await database(directory);
   app.addHook("onClose", async () => {
@@ -98,34 +93,7 @@ export async function personal(
           .replace("<html ", `<html ${access.html} `),
       );
   });
-  const allowAttempt = attemptLimit(service);
-  for (const action of ["register", "login"]) {
-    app.post(`/v1/${action}`, async (req, res) => {
-      if (secure && action === "register")
-        return res.code(403).send({ message: "O cadastro pelo site está desativado." });
-      const parsed = credentials.safeParse(req.body);
-      if (!parsed.success) return res.code(400).send(invalid);
-      const { username, password } = parsed.data;
-      if (!allowAttempt(username))
-        return res.code(429).send({ message: "Aguarde um minuto antes de tentar novamente." });
-      const account = await authenticate(db, username, password, action === "register");
-      if (!account)
-        return res.code(401).send({
-          message:
-            action === "register"
-              ? "Nome indisponível. Escolha outro."
-              : "Usuário ou senha inválidos.",
-        });
-      const raw = await issue(db, account.id, token(req));
-      res.setCookie(key, raw, { ...cookieOptions, maxAge: 43200 });
-      return { username };
-    });
-  }
-  app.post("/v1/logout", async (req, res) => {
-    await db.query("DELETE FROM sessions WHERE digest=$1", [digest(token(req))]);
-    res.clearCookie(key, cookieOptions);
-    return { ok: true };
-  });
+  accessRoutes(app, db, key, service, secure, service ? directory.sendCode : undefined);
   // A conta já precisa existir na inicialização. Um cadastro posterior não pode reivindicar a CLI.
   const permittedId =
     probe &&
@@ -134,7 +102,12 @@ export async function personal(
   let checking = false;
   let nextCheck = 0;
   app.post("/v1/connections/codex", async (req, res) => {
-    const user = await session(db, token(req));
+    const user = await session(
+      db,
+      token(req),
+      key,
+      req.method === "POST" ? req.headers["x-arturo-user"] : undefined,
+    );
     if (!user || user.username !== req.headers["x-arturo-user"])
       return res.code(401).send(forbidden);
     if (!checkConnection.safeParse(req.body).success) return res.code(400).send(invalid);
@@ -158,7 +131,12 @@ export async function personal(
   await maestro(app, db, key, probe, profiles);
   await studio(app, db, key, station);
   async function workspace(req: FastifyRequest, res: FastifyReply) {
-    const user = await session(db, token(req));
+    const user = await session(
+      db,
+      token(req),
+      key,
+      req.method === "POST" ? req.headers["x-arturo-user"] : undefined,
+    );
     if (
       !user ||
       (req.headers["x-arturo-user"] !== user.username &&
@@ -167,7 +145,11 @@ export async function personal(
       return res.code(401).send(forbidden);
     const result = await db.transaction(async (tx) => {
       await restrict(tx, user.id);
-      if (req.method === "GET") return snapshot(tx, user.username);
+      if (req.method === "GET")
+        return {
+          ...(await snapshot(tx, user.username)),
+          ...(service ? { email: user.email } : {}),
+        };
       if (req.routeOptions.url === "/v1/projects") {
         const parsed = newProject.safeParse(req.body);
         if (!parsed.success) return { status: 400, ...invalid };

@@ -29,7 +29,7 @@ try {
   await copyFile("apps/web/dist/index.html", join(dir, "apps/web/dist/index.html"));
   await copyFile("AVISOS.txt", join(dir, "AVISOS.txt"));
   await build({
-    entryPoints: ["apps/api/src/service.ts", "apps/api/src/migrate.ts"],
+    entryPoints: ["apps/api/src/service.ts", "apps/api/src/migrate.ts", "apps/api/src/mailer.ts"],
     outdir: join(dir, "apps/api/src"),
     outExtension: { ".js": ".mjs" },
     platform: "node",
