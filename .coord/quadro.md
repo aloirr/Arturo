@@ -77,3 +77,5 @@ T-0104 · gerente-projetos · [Prévia para guardar simulações](tarefas/T-0104
 ## Acesso por e-mail
 
 T-0110 a T-0115 · [Primeiro acesso e segurança do painel](tarefas/T-0110.md). RF-25 a RF-27, RN-SEG-05 a RN-SEG-07 e RN-GOV-01. A ativação exige a confirmação pelo titular. A migração do serviço preserva o proprietário dos dados. O lote de governança tem revisão e autorização próprias.
+
+T-0116 · gerente-projetos · [Atualização e recuo do serviço](tarefas/T-0116.md). [Retorno do primeiro acesso](recados/R-0110-retorno.md).
