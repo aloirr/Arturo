@@ -1170,24 +1170,90 @@ dialog .primary,
   margin: 6px 0 20px;
   font-size: 14px;
 }
-.login label {
+@media (max-height: 900px) {
+  .login:has(.password-guide) .score {
+    margin-block: 5px;
+    height: 40px;
+  }
+}
+.security-form label {
   font-size: 13px;
 }
-.login input:not([hidden]) {
+.dark .security-form input:not([hidden]) {
+  border-color: #647790;
+}
+.security-form input:not([hidden]) {
+  border-color: #8191aa;
   height: 45px;
   margin-bottom: 14px;
   font-size: 16px;
 }
-.login .password {
+.security-form .password {
   position: relative;
 }
-.login .password input {
+.security-form .password input {
   padding-right: 46px;
 }
-.login .icon {
+.auth.dark {
+  background: radial-gradient(ellipse at top, #152344, transparent 65%), var(--bg);
+}
+.login strong {
+  overflow-wrap: anywhere;
+}
+.security-form .icon {
   position: absolute;
-  right: 6px;
-  top: 4px;
+  height: 43px;
+  width: 43px;
+  right: 1px;
+  top: 1px;
+}
+.security-form input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.security-form input[readonly] {
+  color: var(--text);
+  background: var(--bg);
+}
+.security-form input[name="code"] {
+  text-align: center;
+  letter-spacing: .45em;
+  font-variant-numeric: tabular-nums;
+  padding-inline: 12px 6px;
+}
+.security-form [role="alert"] {
+  color: #b63024;
+  margin: 4px 0;
+}
+.dark .security-form [role="alert"] {
+  color: #ffaba2;
+}
+.password-guide {
+  margin: -4px 0 15px;
+  font-size: 13px;
+  color: var(--text);
+}
+.password-guide li, .password-guide .met {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+.password-guide .lucide {
+  height: 14px;
+  width: 14px;
+}
+.password-guide .met {
+  color: var(--green);
+}
+.security-actions {
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+.security-actions button {
+  margin-top: 0;
+  min-height: 44px;
+  padding-inline: 16px;
 }
 .login form > button {
   width: 100%;
