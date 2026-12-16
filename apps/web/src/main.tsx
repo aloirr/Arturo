@@ -44,10 +44,19 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { agent, catalog, providers, modes, type Agent, type Request } from "@arturo/contracts";
+import {
+  agent,
+  catalog,
+  providers,
+  modes,
+  projectName,
+  type Agent,
+  type Request,
+} from "@arturo/contracts";
 import { evaluate, percentage } from "@arturo/policies";
 import { Dialog, Toggle } from "@arturo/ui";
 import { Logo, Cards, profiles, Mark } from "./agents";
+import { SimulationFiles, simulationWarning } from "./simulations";
 import {
   projects as initialProjects,
   defaults,
@@ -95,6 +104,99 @@ function Row({ children, action }: { children: ReactNode; action?: () => void })
     </button>
   ) : (
     <div className="row item">{children}</div>
+  );
+}
+function searchText(value: string) {
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+function allProjectsLabel(projects: string[]) {
+  const base = "Todos os projetos";
+  const names = new Set(projects.map((name) => name.replace(/\s+/g, " ")));
+  if (!names.has(base)) return base;
+  let label = `${base} (sem filtro)`;
+  for (let n = 2; names.has(label); n++) label = `${base} (sem filtro ${n})`;
+  return label;
+}
+function TaskHistory({
+  jobs,
+  projects,
+  detail,
+}: {
+  jobs: Job[];
+  projects: string[];
+  detail: (job: Job) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [project, setProject] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  if (!jobs.length) return <p>Nenhuma tarefa registrada.</p>;
+  const term = searchText(query.trim());
+  const matches = jobs.filter(
+    (job) =>
+      (!project || job.project === project) &&
+      (!term || searchText(job.prompt).includes(term) || searchText(job.project).includes(term)),
+  );
+  return (
+    <>
+      <search className="historyFilters" aria-label="Filtros do histórico">
+        <label>
+          Buscar tarefa
+          <input
+            ref={input}
+            type="search"
+            autoComplete="off"
+            placeholder="Pedido ou projeto"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </label>
+        <label>
+          Projeto
+          <select value={project} onChange={(event) => setProject(event.target.value)}>
+            <option value="">{allProjectsLabel(projects)}</option>
+            {projects.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p role="status">
+          {matches.length
+            ? `${matches.length} ${matches.length === 1 ? "tarefa" : "tarefas"}`
+            : "Nenhuma tarefa encontrada."}
+        </p>
+        <button
+          type="button"
+          disabled={!query && !project}
+          onClick={() => {
+            setQuery("");
+            setProject("");
+            input.current?.focus();
+          }}
+        >
+          Limpar filtros
+        </button>
+      </search>
+      {matches.map((j) => (
+        <Row key={j.id} action={() => detail(j)}>
+          <Code2 />
+          <div>
+            <b>{j.prompt}</b>
+            <small>
+              {j.project} · {j.progress}%
+              {j.createdAt &&
+                " · " +
+                  new Date(j.createdAt).toLocaleString("pt-BR", {
+                    timeZone: "America/Manaus",
+                    dateStyle: "short",
+                    timeStyle: "short",
+                  })}
+            </small>
+          </div>
+        </Row>
+      ))}
+    </>
   );
 }
 function App({
@@ -151,8 +253,10 @@ function App({
   const [prompt, write] = useState("");
   const [attachment, attach] = useState("");
   const [jobs, update] = useState<Job[]>(local?.jobs ?? [example]);
+  const [historyRevision, resetHistory] = useState(0);
   const [lastSelected, choose] = useState<Job>(example);
   const [error, warn] = useState("");
+  const [projectError, warnProject] = useState("");
   const [unread, notify] = useState(true);
   const entry = useRef<HTMLTextAreaElement>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -223,7 +327,10 @@ function App({
       window.removeEventListener("focus", refresh);
     };
   }, [running, username, leave]);
-  const close = () => open("");
+  const close = () => {
+    warnProject("");
+    open("");
+  };
   const go = (name: string) => {
     if (name !== page && !discardDraft(draft)) return false;
     navigate(name);
@@ -277,8 +384,8 @@ function App({
         requestId.current = { input: key, id: crypto.randomUUID() };
       if (!(await save("tasks", { ...input, id: requestId.current.id }))) return;
       requestId.current = { input: "", id: "" };
-    } else
-      update([
+    } else {
+      const next: Job[] = [
         {
           id: String(Date.now()),
           prompt: prompt.trim(),
@@ -290,7 +397,15 @@ function App({
           mode,
         },
         ...jobs,
-      ]);
+      ];
+      const issue = simulationWarning({ projects, jobs: next });
+      if (issue) {
+        warn(issue);
+        entry.current?.focus();
+        return;
+      }
+      update(next);
+    }
     write("");
     warn("");
     attach("");
@@ -309,27 +424,6 @@ function App({
   function detail(j: Job) {
     choose(j);
     open("Detalhes da tarefa");
-  }
-  function history(list: Job[]) {
-    if (!list.length) return <p>Nenhuma tarefa registrada.</p>;
-    return list.map((j) => (
-      <Row key={j.id} action={() => detail(j)}>
-        <Code2 />
-        <div>
-          <b>{j.prompt}</b>
-          <small>
-            {j.project} · {j.progress}%
-            {j.createdAt &&
-              " · " +
-                new Date(j.createdAt).toLocaleString("pt-BR", {
-                  timeZone: "America/Manaus",
-                  dateStyle: "short",
-                  timeStyle: "short",
-                })}
-          </small>
-        </div>
-      </Row>
-    ));
   }
   const flow = (
     <section className="card flow">
@@ -390,6 +484,7 @@ function App({
             <textarea
               disabled={busy}
               aria-label="Descrição da tarefa"
+              aria-describedby={!username && error ? "task-warning" : undefined}
               ref={entry}
               value={prompt}
               maxLength={4000}
@@ -408,7 +503,15 @@ function App({
                 <X size={14} />
               </button>
             )}
-            {error && <p role="alert">{error}</p>}
+            {error && (
+              <p
+                id="task-warning"
+                role="alert"
+                className={username ? undefined : "simulationWarning"}
+              >
+                {error}
+              </p>
+            )}
             <footer className="row">
               <input
                 hidden
@@ -579,13 +682,27 @@ function App({
     ),
     Histórico: (
       <section className="card pad">
-        <h2>Histórico de tarefas</h2>
         {!service && (
-          <button type="button" className="choice" onClick={() => go(studioTitle)}>
-            Ver fila do Estúdio local
-          </button>
+          <div className="historyActions">
+            <button type="button" className="choice" onClick={() => go(studioTitle)}>
+              Ver fila do Estúdio local
+            </button>
+            {!local && (
+              <SimulationFiles
+                jobs={jobs}
+                projects={projects}
+                draft={Boolean(prompt || attachment)}
+                restore={(copy) => {
+                  setProjects(copy.projects);
+                  setProject(copy.jobs[0]?.project ?? copy.projects[0]);
+                  update(copy.jobs);
+                  resetHistory((revision) => revision + 1);
+                }}
+              />
+            )}
+          </div>
         )}
-        {history(jobs)}
+        <TaskHistory key={historyRevision} jobs={jobs} projects={projects} detail={detail} />
       </section>
     ),
     Projetos: (
@@ -878,20 +995,45 @@ function App({
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
-                const name = String(new FormData(e.currentTarget).get("name")).trim();
-                if (name) {
-                  if (username) {
-                    if (!(await save("projects", { name }))) return;
-                  } else setProjects([...new Set([...projects, name])]);
-                  setProject(name);
-                  close();
+                const field = e.currentTarget.elements.namedItem("name");
+                if (!(field instanceof HTMLInputElement)) return;
+                const name = field.value.trim();
+                if (!name) return;
+                if (username) {
+                  if (!(await save("projects", { name }))) return;
+                } else {
+                  const next = [...new Set([...projects, name])];
+                  const issue = projectName.safeParse(name).success
+                    ? simulationWarning({ projects: next, jobs })
+                    : "Revise o nome do projeto. Remova tabulações e caracteres de controle.";
+                  if (issue) {
+                    warnProject(issue);
+                    field.focus();
+                    return;
+                  }
+                  setProjects(next);
                 }
+                setProject(name);
+                close();
               }}
             >
               <label>
                 Nome do projeto
-                <input name="name" required maxLength={48} pattern=".*\S.*" />
+                <input
+                  name="name"
+                  required
+                  maxLength={48}
+                  pattern=".*\S.*"
+                  aria-invalid={projectError ? true : undefined}
+                  aria-describedby={projectError ? "project-warning" : undefined}
+                  onChange={() => warnProject("")}
+                />
               </label>
+              {projectError && (
+                <p id="project-warning" role="alert" className="simulationWarning">
+                  {projectError}
+                </p>
+              )}
               <button type="submit" className="primary">
                 Criar projeto
               </button>
@@ -1001,12 +1143,12 @@ function App({
                   onClick={async () => {
                     if (username) {
                       if (!(await save(`tasks/${selected.id}/resume`, {}))) return;
-                      setProject(selected.project);
                     } else
                       update([
                         { ...selected, paused: false },
                         ...jobs.filter((j) => j.id !== selected.id),
                       ]);
+                    setProject(selected.project);
                     go(overview);
                   }}
                 >
