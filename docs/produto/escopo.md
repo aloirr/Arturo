@@ -45,3 +45,13 @@ O trabalho futuro inclui executor isolado e conectores elegíveis. Antes de um c
 | RF-27 e RN-SEG-07 | Bloquear falhas consecutivas, revogar sessões e limitar tempo ocioso e absoluto. | Sessão, relógio do banco e troca de senha |
 
 [Decisões de segurança e limites da implantação](../decisoes/0010-primeiro-acesso.md).
+
+## Continuidade das simulações
+
+| ID | Aceite | Evidência |
+|---|---|---|
+| RF-21 e RN-UI-02 | Buscar por texto ou projeto sem acentos e retomar pelo teclado mantendo a seleção correta | Histórico nas três modalidades |
+| RF-24 e RN-SEG-04 | Salvar e reabrir simulações sem conta, com validação de conteúdo e tamanho | Contratos e duas abas da demonstração |
+| RF-28 e RN-UI-02 | Reutilizar o pedido como rascunho sem iniciar outra tarefa, perder texto ou copiar anexo | Detalhes, formulário e histórico |
+
+[Decisão de continuidade](../decisoes/0011-historico.md).

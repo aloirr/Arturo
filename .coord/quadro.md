@@ -79,3 +79,8 @@ T-0104 · gerente-projetos · [Prévia para guardar simulações](tarefas/T-0104
 T-0110 a T-0115 · [Primeiro acesso e segurança do painel](tarefas/T-0110.md). RF-25 a RF-27, RN-SEG-05 a RN-SEG-07 e RN-GOV-01. A ativação exige a confirmação pelo titular. A migração do serviço preserva o proprietário dos dados. O lote de governança tem revisão e autorização próprias.
 
 T-0116 · gerente-projetos · [Atualização e recuo do serviço](tarefas/T-0116.md). [Retorno do primeiro acesso](recados/R-0110-retorno.md).
+
+## Continuidade das simulações
+
+T-0118 a T-0124 · [Histórico, cópias e reaproveitamento de pedidos](tarefas/T-0118.md).
+A 0.9.0 integra a busca e a cópia já ensaiadas. A 0.10.0 prepara um novo pedido a partir do anterior. RF-21, RF-24, RF-28, RN-SEG-04 e RN-UI-02. A implantação da 0.8.0 é independente.
