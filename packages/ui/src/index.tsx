@@ -3,10 +3,12 @@ import { useRef, useEffect, type ReactNode } from "react";
 export function Dialog({
   title,
   close,
+  busy = false,
   children,
 }: {
   title: string;
   close: () => void;
+  busy?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -16,10 +18,15 @@ export function Dialog({
     return () => d?.close();
   }, []);
   return (
-    <dialog ref={ref} aria-labelledby="modal-heading" onCancel={close}>
+    <dialog
+      ref={ref}
+      aria-labelledby="modal-heading"
+      aria-busy={busy}
+      onCancel={(e) => (busy ? e.preventDefault() : close())}
+    >
       <header className="row">
         <h2 id="modal-heading">{title}</h2>
-        <button type="button" className="icon" aria-label="Fechar" onClick={close}>
+        <button type="button" className="icon" aria-label="Fechar" disabled={busy} onClick={close}>
           <X />
         </button>
       </header>

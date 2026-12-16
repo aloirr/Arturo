@@ -1,3 +1,5 @@
+import { SessionWatch } from "./session";
+import { ChangePassword } from "./password";
 import { StudioPage } from "./studio";
 import { Maestro } from "./maestro";
 import { Connections } from "./connections";
@@ -101,7 +103,7 @@ function App({
   draft,
 }: {
   local?: Workspace;
-  leave?: () => void;
+  leave?: (message?: string) => void;
   draft?: NoteMemory;
 }) {
   const [busy, wait] = useState(false);
@@ -109,7 +111,8 @@ function App({
   const revision = useRef(0);
   const pending = useRef(false);
   const requestId = useRef({ input: "", id: "" });
-  const initials = local?.username.slice(0, 2).toUpperCase() ?? "DE";
+  const displayName = local?.email ?? local?.username ?? "Demonstração";
+  const initials = displayName.slice(0, 2).toUpperCase();
   const username = local?.username;
   const [page, navigate] = useState<string>(() => (draft?.current ? studioTitle : overview));
   const [drawer, show] = useState(false);
@@ -690,7 +693,7 @@ function App({
         <Row>
           <span className="avatar">{initials}</span>
           <div>
-            {username ?? "Demonstração"}
+            {displayName}
             <small>Espaço pessoal</small>
           </div>
         </Row>
@@ -700,6 +703,7 @@ function App({
               Projetos e histórico ficam {service ? "no servidor do Arturo" : "neste computador"}.
               As tarefas usam apenas o simulador.
             </p>
+            {service && leave && <ChangePassword username={username} expired={leave} />}
             <button type="button" className="choice" onClick={logout}>
               Sair da conta
             </button>
@@ -712,6 +716,7 @@ function App({
   };
   return (
     <div className={dark ? "app dark" : "app"}>
+      {service && username && leave && <SessionWatch username={username} leave={leave} />}
       {drawer && (
         <button
           type="button"
@@ -756,7 +761,7 @@ function App({
           >
             <span className="avatar">{initials}</span>
             <div>
-              {username ?? "Demonstração"}
+              {displayName}
               <small>Minha conta</small>
             </div>
             <ChevronsUpDown className="ml-auto" />

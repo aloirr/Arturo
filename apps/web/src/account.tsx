@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { ArrowRight, ShieldCheck, Eye, EyeOff } from "lucide-react";
-import { credentials, type Workspace } from "@arturo/contracts";
+import { ShieldCheck } from "lucide-react";
+import { Entry } from "./entry";
+import { LocalError, errorText, localRequest } from "./client";
+import type { Workspace } from "@arturo/contracts";
 import { Logo } from "./agents";
+export { LocalError, errorText, localRequest } from "./client";
 
 export const service = document.documentElement.dataset.arturo === "service";
 const allowRegistration = !service || document.documentElement.dataset.registration === "open";
@@ -19,49 +22,23 @@ export function discardDraft(draft?: NoteMemory, hasRequest = false) {
   return true;
 }
 
-export class LocalError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-  ) {
-    super(message);
-  }
-}
-export async function localRequest<T>(path: string, body?: object, username?: string): Promise<T> {
-  const response = await fetch(`/v1/${path}`, {
-    method: body ? "POST" : "GET",
-    credentials: "same-origin",
-    cache: "no-store",
-    headers: {
-      "x-arturo": "local",
-      ...(username ? { "x-arturo-user": username } : {}),
-      ...(body ? { "content-type": "application/json" } : {}),
-    },
-    body: body ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(12000),
-  });
-  const result = await response.json();
-  if (!response.ok) throw new LocalError(result.message, response.status);
-  return result;
-}
-export const errorText = (err: unknown) =>
-  err instanceof LocalError
-    ? err.message
-    : "Sem resposta do Arturo. Confira a conexão e tente novamente.";
-
 export function Account({
   children,
 }: {
-  children: (data: Workspace, leave: () => void, draft: NoteMemory) => ReactNode;
+  children: (data: Workspace, leave: (message?: string) => void, draft: NoteMemory) => ReactNode;
 }) {
   const [data, setData] = useState<Workspace>();
   // A memória da aba sobrevive à expiração da sessão, sem gravar o texto no navegador.
   const draft = useRef<Draft | null>(null);
   const [loading, load] = useState(true);
-  const [register, setRegister] = useState(false);
-  const [busy, wait] = useState(false);
   const [error, warn] = useState("");
-  const [visible, reveal] = useState(false);
+  const [dark, setDark] = useState(() => matchMedia("(prefers-color-scheme: dark)").matches);
+  useEffect(() => {
+    const colors = matchMedia("(prefers-color-scheme: dark)");
+    const sync = () => setDark(colors.matches);
+    colors.addEventListener("change", sync);
+    return () => colors.removeEventListener("change", sync);
+  }, []);
   useEffect(() => {
     const protect = (event: BeforeUnloadEvent) => {
       if (draft.current) event.preventDefault();
@@ -78,21 +55,18 @@ export function Account({
   if (data)
     return children(
       data,
-      () => {
+      (message) => {
         setData(undefined);
-        setRegister(false);
         warn(
           draft.current
             ? "Sessão encerrada. Entre com a mesma conta para recuperar o rascunho nesta aba."
-            : "",
+            : (message ?? ""),
         );
-        reveal(false);
       },
       draft,
     );
-  const action = register ? "Criar conta" : "Entrar";
   return (
-    <main className="app auth">
+    <main className={dark ? "app auth dark" : "app auth"}>
       <section className="card login">
         <div className="row">
           <Logo />
@@ -121,112 +95,23 @@ export function Account({
         {loading ? (
           <p>Verificando sessão…</p>
         ) : (
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const input = credentials.safeParse(
-                Object.fromEntries(new FormData(e.currentTarget)),
-              );
-              if (!input.success) {
-                warn(
-                  "Use um nome de 3 a 32 caracteres (letras sem acento, números, ponto, hífen ou _) e uma senha com pelo menos 12 caracteres, letra e símbolo.",
-                );
-                return;
-              }
-              wait(true);
-              warn("");
-              try {
-                await localRequest(register ? "register" : "login", input.data);
-                const next = await localRequest<Workspace>(
-                  "workspace",
-                  undefined,
-                  input.data.username,
-                );
-                const saved = draft.current;
-                if (
-                  saved &&
-                  (register ||
-                    saved.username !== next.username ||
-                    !next.projects.includes(saved.project))
-                )
-                  draft.current = null;
-                setData(next);
-              } catch (err) {
-                warn(errorText(err));
-              } finally {
-                wait(false);
-              }
+          <Entry
+            service={service}
+            allowRegistration={allowRegistration}
+            message={error}
+            enter={async (username, created) => {
+              const next = await localRequest<Workspace>("workspace", undefined, username);
+              const saved = draft.current;
+              if (
+                saved &&
+                (created ||
+                  saved.username !== next.username ||
+                  !next.projects.includes(saved.project))
+              )
+                draft.current = null;
+              setData(next);
             }}
-          >
-            <h1>
-              {register
-                ? service
-                  ? "Crie sua conta"
-                  : "Crie sua conta local"
-                : "Acesse seu espaço"}
-            </h1>
-            <p>
-              {register
-                ? "Crie uma senha exclusiva para o Arturo."
-                : "Entre para retomar seus projetos e simulações."}
-            </p>
-            <label>
-              Usuário
-              <input
-                name="username"
-                required
-                autoComplete="username"
-                minLength={3}
-                maxLength={32}
-                placeholder="Seu usuário no Arturo"
-                autoCapitalize="none"
-              />
-            </label>
-            <label htmlFor="password">Senha</label>
-            <div className="password">
-              <input
-                id="password"
-                name="password"
-                required
-                type={visible ? "text" : "password"}
-                autoComplete={register ? "new-password" : "current-password"}
-                minLength={12}
-                maxLength={128}
-              />
-              <button
-                type="button"
-                className="icon"
-                onClick={() => reveal(!visible)}
-                aria-label={visible ? "Ocultar senha" : "Mostrar senha"}
-              >
-                {visible ? <EyeOff /> : <Eye />}
-              </button>
-            </div>
-            {register && <small>Use 12 ou mais caracteres, uma letra e um símbolo.</small>}
-            {error && <p role="alert">{error}</p>}
-            <button className="primary" disabled={busy} type="submit">
-              {busy ? "Aguarde…" : action}
-              <ArrowRight />
-            </button>
-            {allowRegistration && (
-              <button
-                className="link"
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  setRegister(!register);
-                  warn("");
-                  reveal(false);
-                }}
-              >
-                {register
-                  ? "Já tenho conta"
-                  : service
-                    ? "Criar conta no servidor"
-                    : "Criar conta local"}
-              </button>
-            )}
-          </form>
+          />
         )}
       </section>
       <small>
