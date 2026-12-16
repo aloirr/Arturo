@@ -35,3 +35,13 @@ O trabalho futuro inclui executor isolado e conectores elegíveis. Antes de um c
 | RF-20 e RN-ENT-01 | Identificar a revisão, recusar assinatura ou pacote divergente, validar o inventário e conferir o banco do pacote extraído | tests/unit/manifest.test.mjs e tests/release/verify.mjs |
 
 [Contrato de serviço, validação e reversão](../decisoes/0007-servico.md).
+
+## Acesso ao painel por e-mail
+
+| ID | Aceite | Evidência esperada |
+|---|---|---|
+| RF-25 e RN-SEG-05 | A criação exige a regra global e a confirmação. A entrada verifica o segredo gravado, sem impor a regra de criação. | Contratos, API e navegador |
+| RF-26 e RN-SEG-06 | O responsável inicial confirma o código no navegador que pediu a ativação. Até a confirmação não há acesso aos dados. | PostgreSQL, transporte local e HTTPS |
+| RF-27 e RN-SEG-07 | Bloquear falhas consecutivas, revogar sessões e limitar tempo ocioso e absoluto. | Sessão, relógio do banco e troca de senha |
+
+[Decisões de segurança e limites da implantação](../decisoes/0010-primeiro-acesso.md).

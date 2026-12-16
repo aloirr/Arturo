@@ -73,3 +73,7 @@ T-0098 · testes · [Preparação do banco de teste local](tarefas/T-0098.md). R
 T-0103 · gerente-projetos · [Guia da versão avulsa](tarefas/T-0103.md). Conferir a pausa e a retomada, identificar a galeria 0.6.0 e registrar a integração dos lotes.
 
 T-0104 · gerente-projetos · [Prévia para guardar simulações](tarefas/T-0104.md). Distribuir separadamente a prévia da T-0091 e preservar a versão estável e o pacote privado.
+
+## Acesso por e-mail
+
+T-0110 a T-0115 · [Primeiro acesso e segurança do painel](tarefas/T-0110.md). RF-25 a RF-27, RN-SEG-05 a RN-SEG-07 e RN-GOV-01. A ativação exige a confirmação pelo titular. A migração do serviço preserva o proprietário dos dados. O lote de governança tem revisão e autorização próprias.
