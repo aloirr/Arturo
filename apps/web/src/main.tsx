@@ -106,6 +106,9 @@ function Row({ children, action }: { children: ReactNode; action?: () => void })
     <div className="row item">{children}</div>
   );
 }
+function stageAgent(agents: Agent[], index: number) {
+  return agents[index] ?? agents[0];
+}
 function searchText(value: string) {
   return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
@@ -425,6 +428,34 @@ function App({
     choose(j);
     open("Detalhes da tarefa");
   }
+  function reuseRequest() {
+    const previousTeam = stages.map((_, i) => stageAgent(selected.agents, i));
+    const changed =
+      prompt !== selected.prompt ||
+      project !== selected.project ||
+      mode !== selected.mode ||
+      (mode === "Manual" && manual !== selected.agents[0]) ||
+      (mode === "Equipe de agentes" && previousTeam.some((name, i) => name !== plan[i]));
+    if (modal === "Detalhes da tarefa" && (attachment || (prompt && changed))) {
+      open("Substituir rascunho?");
+      return;
+    }
+    if (!go(overview)) return;
+    setProject(selected.project);
+    write(selected.prompt);
+    pick(selected.mode);
+    if (selected.mode === "Manual") select(selected.agents[0]);
+    if (selected.mode === "Equipe de agentes") assign(previousTeam);
+    // O anexo é uma referência da tarefa anterior. A nova execução terá outro ID.
+    attach("");
+    requestId.current = { input: "", id: "" };
+    warn("");
+    requestAnimationFrame(() => {
+      const field = entry.current;
+      field?.focus();
+      field?.setSelectionRange(field.value.length, field.value.length);
+    });
+  }
   const flow = (
     <section className="card flow">
       <div className="row">
@@ -443,7 +474,7 @@ function App({
       </div>
       <ol>
         {stages.map((stage, i) => {
-          const name = team[i] ?? team[0];
+          const name = stageAgent(team, i);
           return (
             <li key={stage}>
               <Mark name={name} />
@@ -612,7 +643,7 @@ function App({
                         <Circle />
                       )}
                       {labelAt(job, i)}
-                      <span>{job.agents[i] ?? job.agents[0]}</span>
+                      <span>{stageAgent(job.agents, i)}</span>
                     </li>
                   ))}
                 </ul>
@@ -946,7 +977,11 @@ function App({
         </div>
       </main>
       {modal && (
-        <Dialog title={modal} close={close}>
+        <Dialog
+          key={modal === "Substituir rascunho?" ? "draft" : "panel"}
+          title={modal}
+          close={close}
+        >
           {failure && <div role="alert">{failure}</div>}
           {agentName.success && (
             <>
@@ -1115,6 +1150,22 @@ function App({
               </div>
             </Row>
           )}
+          {modal === "Substituir rascunho?" && (
+            <>
+              <p>
+                O rascunho será substituído pelo pedido escolhido, com seu projeto e modo de execução.
+                {attachment && " O anexo atual será removido."}
+              </p>
+              <div className="requestActions">
+                <button type="button" className="primary" disabled={busy} onClick={reuseRequest}>
+                  Substituir rascunho
+                </button>
+                <button type="button" className="choice" onClick={() => detail(selected)}>
+                  Cancelar
+                </button>
+              </div>
+            </>
+          )}
           {modal === "Detalhes da tarefa" && (
             <>
               <p>{selected.prompt}</p>
@@ -1135,26 +1186,40 @@ function App({
                   {selected.orchestration.profile} · {selected.orchestration.models.join(" → ")}
                 </p>
               )}
-              {selected.progress < 100 && (
+              {selected.attachment && <p>Ao reutilizar, escolha o anexo novamente.</p>}
+              {selected.mode === "Automático" && maestro && (
+                <p>O novo pedido usará a configuração atual do Maestro.</p>
+              )}
+              <div className="requestActions">
+                {selected.progress < 100 && (
+                  <button
+                    type="button"
+                    className="primary"
+                    disabled={running && selected.id !== job.id}
+                    onClick={async () => {
+                      if (username) {
+                        if (!(await save(`tasks/${selected.id}/resume`, {}))) return;
+                      } else
+                        update([
+                          { ...selected, paused: false },
+                          ...jobs.filter((j) => j.id !== selected.id),
+                        ]);
+                      setProject(selected.project);
+                      go(overview);
+                    }}
+                  >
+                    Continuar simulação
+                  </button>
+                )}
                 <button
                   type="button"
-                  className="primary"
-                  disabled={running && selected.id !== job.id}
-                  onClick={async () => {
-                    if (username) {
-                      if (!(await save(`tasks/${selected.id}/resume`, {}))) return;
-                    } else
-                      update([
-                        { ...selected, paused: false },
-                        ...jobs.filter((j) => j.id !== selected.id),
-                      ]);
-                    setProject(selected.project);
-                    go(overview);
-                  }}
+                  className={selected.progress < 100 ? "choice" : "primary"}
+                  disabled={busy}
+                  onClick={reuseRequest}
                 >
-                  Continuar simulação
+                  Reutilizar pedido
                 </button>
-              )}
+              </div>
             </>
           )}
           {modal === "Controle de custos" && (

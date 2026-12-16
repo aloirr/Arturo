@@ -1289,17 +1289,31 @@ dialog .primary,
   margin-top: 18px;
 }
 
+.requestActions,
 .historyActions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
 }
+.requestActions button,
 .historyActions > .choice,
 .historyActions .simulationFiles button {
   min-height: 44px;
   margin-top: 0;
   border-color: var(--muted);
   font-size: 14px;
+}
+.requestActions {
+  margin-top: 18px;
+}
+.requestActions button {
+  flex: 1 1 auto;
+  padding-inline: 12px;
+}
+@media (max-width: 470px) {
+  .requestActions button {
+    flex-basis: 100%;
+  }
 }
 .historyActions dialog h2 {
   margin-bottom: 0;
