@@ -1,4 +1,6 @@
-# Atualização do Arturo Web da 0.7.0 para a 0.8.0
+# Proposta histórica de atualização do Arturo Web da 0.7.0 para a 0.8.0
+
+A [T-0116](../../.coord/tarefas/T-0116.md) registra a operação vigente, as verificações concluídas e as aprovações pendentes. O plano atual prevê atualização direta para a 0.10.0. Preserve esta proposta como referência da 0.8.0. Não a execute como etapa intermediária.
 
 A [decisão 0010](../decisoes/0010-primeiro-acesso.md) define o acesso. Esta é uma proposta para uma operação fixa de atualização no BAP. A instalação inicial da 0.7.0 recusa serviços existentes. A atualização precisa manter o PostgreSQL 16.16 do Arturo, o Caddy, a rota `/baixar` e os demais serviços sem alterações.
 

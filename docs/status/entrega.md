@@ -1,10 +1,12 @@
 # Entrega do Arturo
 
+Consulte o [quadro de retomada](../../.coord/quadro.md) para localizar cada tarefa e o [registro do serviço](../../.coord/tarefas/T-0116.md) para conferir a versão ativa. As demais seções preservam os resultados da época de cada entrega.
+
 ## Simulador 0.7.0 publicado
 
 Em 2026-12-15 UTC, a [página da versão](https://github.com/aloirr/Arturo/releases/tag/v0.7.0) e o [download do simulador](https://arturo.macuxifdv.com.br/baixar) foram conferidos em HTTPS. O ZIP contém o HTML, os avisos e o inventário de somas. Seu SHA-256 é `d806130b5e9ea4b85bc83f84d0fd055a1b368533d48e0c5016c3965bf5912b62`. Consulte o [guia de uso](../../README.md#experimentar-sem-conta).
 
-A revisão publicada `d3f26c9ac1631053ee651ff6e5155dbbc6650c3b842ba2690732e2e7056fd860` foi validada localmente com PostgreSQL 16 e 17. O serviço com login aguarda ativação. O download funciona sem cadastro.
+A revisão publicada `d3f26c9ac1631053ee651ff6e5155dbbc6650c3b842ba2690732e2e7056fd860` foi validada localmente com PostgreSQL 16 e 17. O download funciona sem cadastro.
 
 ## Integrações na main em 15 de dezembro de 2026 UTC
 
@@ -26,7 +28,7 @@ Revisão interna do autor para evitar informações duplicadas e distinguir simu
 
 O repositório público aloirr/Arturo recebe os lotes em revisão. A demonstração pública usa um perfil fictício. Não há implantação nem workflows do GitHub Actions.
 
-## Incremento v0.3.0 · revisão aberta
+## Incremento v0.3.0 · revisão da época
 
 A série T-0008 a T-0011 acrescenta conta local, banco embarcado e retomada de simulações. O teste de reinício usa um diretório temporário. A suíte inclui recusa de acesso entre contas, rotação e vencimento de sessão, custo, reenvio e navegação móvel. A simulação do hook de pré-envio recusou uma referência para main. O relatório por SHA acompanha os rascunhos.
 

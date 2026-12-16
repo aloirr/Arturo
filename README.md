@@ -17,9 +17,9 @@ Há também uma [cópia do ZIP no repositório](https://github.com/aloirr/Arturo
 
 ## Serviço com PostgreSQL
 
-A partir da versão 0.8.0, entre no [painel do Arturo](https://arturo.macuxifdv.com.br/) com seu **e-mail**. No primeiro acesso da conta inicial, escolha **Primeiro acesso** ou informe qualquer texto no campo de senha e clique em **Entrar**. Crie a senha, repita-a e escolha **Enviar código**. Digite os seis dígitos no mesmo navegador em até dez minutos e clique em **Confirmar e entrar**. Nos próximos acessos, use seu e-mail e a senha cadastrada. O painel nunca pede que você envie sua senha por e-mail.
+Confira a versão em execução na [saúde do serviço](https://arturo.macuxifdv.com.br/v1/saude). O acesso por e-mail está disponível a partir da 0.8.0. Nessa versão ou em uma posterior, entre no [painel do Arturo](https://arturo.macuxifdv.com.br/) com seu **e-mail**. No primeiro acesso da conta inicial, escolha **Primeiro acesso** ou informe qualquer texto no campo de senha e clique em **Entrar**. Crie a senha, repita-a e escolha **Enviar código**. Digite os seis dígitos no mesmo navegador em até dez minutos e clique em **Confirmar e entrar**. Nos próximos acessos, use seu e-mail e a senha cadastrada. O painel nunca pede que você envie sua senha por e-mail.
 
-A [decisão de segurança](docs/decisoes/0010-primeiro-acesso.md) e a [atualização do serviço](docs/operacao/atualizar-arturo.md) descrevem a versão nova. Para consultar a versão publicada, abra a [saúde do serviço](https://arturo.macuxifdv.com.br/v1/saude).
+Consulte a [decisão de segurança](docs/decisoes/0010-primeiro-acesso.md) e o [registro da atualização do serviço](.coord/tarefas/T-0116.md). A versão disponível no GitHub pode ser mais recente que a do painel.
 
 O serviço salva contas, projetos, simulações e o **Caderno** no PostgreSQL do servidor. Em **Maestro**, escolha um dos nove perfis e use a equipe sugerida na próxima simulação. O serviço mantém desativados os logins de provedores, as ferramentas do computador pessoal e a inferência local.
 
