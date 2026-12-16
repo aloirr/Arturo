@@ -16,7 +16,8 @@ import { request as httpRequest } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { archiveName, json, revision } from "../../apps/api/manifest.mjs";
-import { testAccount } from "../support/account.ts";
+import { localMailbox, initialEmail } from "./first-access.mjs";
+import { serviceAccount } from "../support/account.ts";
 import { proxy, checkBrowser } from "./browser.mjs";
 import { startCluster } from "./cluster.mjs";
 
@@ -47,6 +48,7 @@ function verifyPackage() {
   const { privateKey, publicKey } = generateKeyPairSync("ed25519");
   writeFileSync(keyfile, publicKey.export({ type: "spki", format: "pem" }));
   const info = JSON.parse(readFileSync(join(folder, "candidato.json")));
+  assert.equal(info.mail_incluido, true);
   const manifest = json({
     ...info,
     issue_numero: 1,
@@ -87,6 +89,7 @@ function verifyPackage() {
   assert(!existsSync(accepted));
   copyFileSync(join(folder, artifact), join(staging, artifact));
   check();
+  assert(existsSync(join(accepted, "apps/api/src/mailer.mjs")));
   assert.deepEqual(JSON.parse(readFileSync(join(accepted, "versao.json"))), revision(version, sha));
   assert.throws(check, /EEXIST/);
   done("assinatura de teste, inventário e bloqueio de pacote divergente");
@@ -103,11 +106,17 @@ async function freePort() {
   return port;
 }
 
-async function launch(cluster, origin) {
+async function launch(cluster, origin, mailSocket) {
   const port = await freePort();
   const child = spawn(process.execPath, ["apps/api/src/service.mjs"], {
     cwd: accepted,
-    env: { ...env, ARTURO_DATABASE_URL: cluster.app, ARTURO_ORIGIN: origin, PORT: String(port) },
+    env: {
+      ...env,
+      ARTURO_DATABASE_URL: cluster.app,
+      ARTURO_MAIL_SOCKET: mailSocket,
+      ARTURO_ORIGIN: origin,
+      PORT: String(port),
+    },
     stdio: ["ignore", "pipe", "inherit"],
   });
   children.add(child);
@@ -190,37 +199,47 @@ async function probe(port, origin) {
 }
 
 async function exercise(cluster) {
-  const account = testAccount("amostra");
-  const second = testAccount("outra");
+  const account = serviceAccount("amostra");
+  const second = serviceAccount("outra");
   const migrate = () =>
     execFileSync(process.execPath, ["apps/api/src/migrate.mjs"], {
       cwd: accepted,
-      env: { ...env, ARTURO_MIGRATION_URL: cluster.migrator },
+      env: { ...env, ARTURO_MIGRATION_URL: cluster.migrator, ARTURO_INITIAL_EMAIL: initialEmail },
       stdio: "pipe",
       timeout: 20000,
     });
   migrate();
   execFileSync("node_modules/.bin/vitest", ["run", "tests/integration"], {
     stdio: "inherit",
-    env: { ...env, ARTURO_TEST_DATABASE_URL: cluster.app },
+    env: {
+      ...env,
+      ARTURO_TEST_DATABASE_URL: cluster.app,
+      ARTURO_PGBIN: process.env.ARTURO_PGBIN,
+      LD_LIBRARY_PATH: process.env.LD_LIBRARY_PATH,
+    },
     timeout: 60000,
   });
   const first = await launch(cluster);
   await probe(first.port);
-  for (const user of [account, second])
-    assert.equal((await request(first.port, "/v1/register", null, user)).status, 200);
+  for (const user of [account, second]) {
+    const registration = await request(first.port, "/v1/register", null, user);
+    assert.equal(registration.status, 200);
+    user.username = (await registration.json()).username;
+  }
   await stop(first.child);
   migrate();
   done("migração repetível, cadastro em loopback e reinício");
   const gateway = await proxy(root);
+  const mailbox = await localMailbox(root, accepted);
   try {
     const { origin } = gateway;
-    const server = await launch(cluster, origin);
+    const server = await launch(cluster, origin, mailbox.socket);
     gateway.use(server.port);
     await probe(server.port, origin);
     assert.equal((await request(server.port, "/v1/register", origin, account)).status, 403);
     done("revisão, web, migrações, modo de operação e cadastro fechado");
-    await checkBrowser(gateway, account, second, evidence);
+    await checkBrowser(gateway, account, second, evidence, mailbox, cluster);
+    done("primeiro acesso, código pelo socket local, troca de senha e novo login por e-mail");
     done("HTTPS, teclado, temas, Maestro, Caderno, pausa e saída");
     done("recuperação de rascunho, conflito, atualização lenta e isolamento entre contas");
     await cluster.sql("INSERT INTO versions VALUES (99999)");
@@ -229,14 +248,17 @@ async function exercise(cluster) {
     await cluster.sql("DELETE FROM versions WHERE version=99999");
     await probe(server.port, origin);
     for (const privilege of [
+      "DELETE ON activations",
+      "INSERT ON security_events",
       "SELECT ON notebooks",
       "UPDATE ON notebooks",
       "INSERT ON tasks",
       "DELETE ON maestro",
     ]) {
-      await cluster.sql(`REVOKE ${privilege} FROM arturo_member`);
+      const role = /activations|security_events/.test(privilege) ? "arturo_app" : "arturo_member";
+      await cluster.sql(`REVOKE ${privilege} FROM ${role}`);
       await checkHealth(server.port, origin, false);
-      await cluster.sql(`GRANT ${privilege} TO arturo_member`);
+      await cluster.sql(`GRANT ${privilege} TO ${role}`);
       await checkHealth(server.port, origin, true);
     }
     done("recusa de histórico incompatível e recuperação de permissões de leitura e escrita");
@@ -254,14 +276,15 @@ async function exercise(cluster) {
     await checkHealth(server.port, origin, true);
     done("detecção e recuperação de política de isolamento alterada ou adicional");
     await stop(server.child);
-    const restored = await launch(cluster, origin);
+    const restored = await launch(cluster, origin, mailbox.socket);
     await probe(restored.port, origin);
     const saved = await cluster.sql(`SELECT count(*) FROM tasks t JOIN accounts a ON a.id=t.owner_id
       JOIN notebooks n ON n.project_id=t.project_id AND n.owner_id=t.owner_id
-      WHERE a.username='amostra' AND t.started_at IS NULL AND n.revision=1`);
+      WHERE a.email='amostra@example.test' AND t.started_at IS NULL AND n.revision=1`);
     assert.equal(saved.rows[0].count, "1");
     done("conservação da simulação pausada e do caderno após reinício");
   } finally {
+    mailbox.close();
     gateway.close();
   }
 }

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { request } from "node:http";
 import { createServer } from "node:https";
 import { join } from "node:path";
+import { firstAccess } from "./first-access.mjs";
 import { chromium, expect } from "@playwright/test";
 
 // Certificado local efêmero. O Chromium recebe somente a impressão digital desta execução.
@@ -78,7 +79,14 @@ export async function proxy(root) {
   };
 }
 
-export async function checkBrowser({ origin, fingerprint }, account, second, folder) {
+export async function checkBrowser(
+  { origin, fingerprint },
+  account,
+  second,
+  folder,
+  mailbox,
+  cluster,
+) {
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH || "/usr/bin/chromium",
     args: [`--ignore-certificate-errors-spki-list=${fingerprint}`],
@@ -114,17 +122,18 @@ export async function checkBrowser({ origin, fingerprint }, account, second, fol
     }
     async function reenter(user) {
       await expect(page.getByRole("alert")).toContainText("mesma conta");
-      await page.getByLabel("Usuário").fill(user.username);
+      await page.getByLabel("E-mail").fill(user.email);
       await page.getByLabel("Senha", { exact: true }).fill(user.password);
       await button("Entrar").click();
     }
     await page.goto(origin);
     await button("Entrar").waitFor();
     await expect(page.getByText(/Criar conta/)).toHaveCount(0);
-    await snapshot("login");
+    await firstAccess(page, folder, mailbox, cluster);
+    await button("Entrar").waitFor();
     await page.keyboard.press("Tab");
-    await expect(page.getByLabel("Usuário")).toBeFocused();
-    await page.keyboard.type(account.username);
+    await expect(page.getByLabel("E-mail")).toBeFocused();
+    await page.keyboard.type(account.email);
     await page.keyboard.press("Tab");
     await page.keyboard.type(account.password);
     await page.keyboard.press("Enter");

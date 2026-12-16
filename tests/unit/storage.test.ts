@@ -1,12 +1,12 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { randomUUID } from "node:crypto";
+import { randomUUID, randomBytes, scryptSync } from "node:crypto";
 import { expect, test } from "vitest";
 import { makeApp } from "../../apps/api/src/app";
 import { personal } from "../../apps/api/src/personal";
 import { database, restrict } from "../../apps/api/src/database";
-import { issue, session } from "../../apps/api/src/auth";
+import { authenticate, issue, session } from "../../apps/api/src/auth";
 import { testAccount } from "../support/account";
 
 test("RN-SEG-01 o papel restrito não lê os dados de outro proprietário", async () => {
@@ -117,3 +117,37 @@ test("RN-SEG-01 invalida a sessão anterior e recusa uma sessão vencida", async
     await db.close();
   }
 }, 20000);
+
+test("RN-SEG-05 uma conta pessoal da 0.7.0 mantém senha scrypt e projeto", async () => {
+  const db = await database();
+  try {
+    const { username, password } = testAccount("anterior");
+    const salt = randomBytes(16).toString("hex");
+    const secret = scryptSync(password, salt, 64, {
+      N: 32768,
+      r: 8,
+      p: 3,
+      maxmem: 64 * 1024 * 1024,
+    }).toString("hex");
+    const owner = randomUUID();
+    await db.query("INSERT INTO accounts(id,username,salt,digest) VALUES ($1,$2,$3,$4)", [
+      owner,
+      username,
+      salt,
+      secret,
+    ]);
+    await db.query("INSERT INTO projects(owner_id,name) VALUES ($1,'Anterior')", [owner]);
+    const login = (value: string) => authenticate(db, username, value, false, "", "arturo_session");
+    expect(await login("x")).toBe("denied");
+    const result = await login(password);
+    if (typeof result === "string") throw Error("Sessão da conta pessoal ausente");
+    const user = await session(db, result.token);
+    expect(user?.id).toBe(owner);
+    await db.transaction(async (tx) => {
+      await restrict(tx, owner);
+      expect((await tx.query("SELECT name FROM projects")).rows).toEqual([{ name: "Anterior" }]);
+    });
+  } finally {
+    await db.close();
+  }
+}, 30000);

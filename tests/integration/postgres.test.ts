@@ -4,7 +4,7 @@ import { makeApp } from "../../apps/api/src/app";
 import { database, restrict } from "../../apps/api/src/database";
 import { personal } from "../../apps/api/src/personal";
 import { version } from "../../package.json";
-import { testAccount } from "../support/account";
+import { serviceAccount } from "../support/account";
 
 const url = process.env.ARTURO_TEST_DATABASE_URL;
 if (!url || !new URL(url).pathname.endsWith("_test"))
@@ -36,7 +36,7 @@ test("RN-SEG-02 a aplicação não administra o banco e a transação devolve a 
 test("RF-18 saúde, concorrência por conta, isolamento e retomada após reinício", async () => {
   const host = "127.0.0.1:3401";
   let app = makeApp(true);
-  const user = () => testAccount(randomUUID().slice(0, 18));
+  const user = () => ({ ...serviceAccount(randomUUID().slice(0, 18)), username: "" });
   const first = user();
   const second = user();
   const request = (path: string, username: string, cookie = "", payload?: object) =>
@@ -53,7 +53,9 @@ test("RF-18 saúde, concorrência por conta, isolamento e retomada após reiníc
       payload,
     });
   const register = async (account: ReturnType<typeof user>) => {
-    const response = await request("register", account.username, "", account);
+    const { email, password, confirmation } = account;
+    const response = await request("register", "", "", { email, password, confirmation });
+    account.username = response.json().username;
     expect(response.statusCode).toBe(200);
     return String(response.headers["set-cookie"]).split(";")[0];
   };
@@ -90,7 +92,8 @@ test("RF-18 saúde, concorrência por conta, isolamento e retomada após reiníc
 }, 15000);
 
 test("RF-19 o serviço via proxy só aceita contas existentes e mantém o caderno separado por projeto", async () => {
-  const user = testAccount(randomUUID().slice(0, 12));
+  const user = serviceAccount(randomUUID().slice(0, 12));
+  let username = "";
   const direct = makeApp("service");
   const local = "127.0.0.1:3401";
   const host = "arturo.example";
@@ -105,6 +108,7 @@ test("RF-19 o serviço via proxy só aceita contas existentes e mantém o cadern
       payload: user,
     });
     expect(created.statusCode).toBe(200);
+    username = created.json().username;
     expect(created.headers["set-cookie"]).not.toContain("__Host-");
   } finally {
     await direct.close();
@@ -116,7 +120,7 @@ test("RF-19 o serviço via proxy só aceita contas existentes e mantém o cadern
     origin,
     "x-forwarded-proto": "https",
     "x-arturo": "local",
-    "x-arturo-user": user.username,
+    "x-arturo-user": username,
   };
   let cookie = "";
   const post = (path: string, payload: object) =>
@@ -130,7 +134,7 @@ test("RF-19 o serviço via proxy só aceita contas existentes e mantém o cadern
     await personal(app, 3401, { ...target, origin });
     expect((await app.inject({ url: "/v1/saude", headers: before })).statusCode).toBe(403);
     expect((await post("register", user)).statusCode).toBe(403);
-    const session = await post("login", user);
+    const session = await post("login", { email: user.email, password: user.password });
     expect(session.statusCode).toBe(200);
     const header = String(session.headers["set-cookie"]);
     for (const part of [
