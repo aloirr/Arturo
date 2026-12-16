@@ -47,6 +47,113 @@ export type Workspace = {
   maestro?: Saved | null;
 };
 
+const simulationMaxMiB = 1;
+export const simulationMaxBytes = simulationMaxMiB * 1024 * 1024;
+export const simulationLimit = 200;
+export const simulationSizeWarning = `A cópia ultrapassa o limite de ${simulationMaxMiB} MiB.`;
+export const simulationLimitsNotice = `Até ${simulationLimit} projetos e ${simulationLimit} tarefas em ${simulationMaxMiB} MiB.`;
+export const simulationAgents = { Automático: "ChatGPT", Econômico: "Gemini" } as const;
+const simulationFormat = { formato: "arturo-simulacoes", versao: 1 } as const;
+
+// Recuse listas grandes antes de validar cada item ou gerar um erro por posição.
+function limitedList<T extends z.ZodType>(schema: T, max = simulationLimit) {
+  return z.preprocess(
+    (value) => (Array.isArray(value) && value.length > max ? null : value),
+    schema,
+  );
+}
+
+const simulatedJob = z
+  .strictObject({
+    project: projectName,
+    prompt: request.shape.prompt,
+    agents: limitedList(request.shape.agents, 3),
+    mode: request.shape.mode,
+    progress: z.int().min(0).max(100),
+  })
+  .refine(({ mode, agents }) => {
+    if (mode === "Equipe de agentes") return agents.length === 3;
+    if (agents.length !== 1) return false;
+    return mode === "Manual" || agents[0] === simulationAgents[mode];
+  });
+
+const simulationFile = z
+  .strictObject({
+    formato: z.literal(simulationFormat.formato),
+    versao: z.literal(simulationFormat.versao),
+    projects: limitedList(z.array(projectName).min(1)),
+    jobs: limitedList(z.array(simulatedJob)),
+  })
+  .refine(({ projects, jobs }) => {
+    const names = new Set(projects);
+    return names.size === projects.length && jobs.every((job) => names.has(job.project));
+  });
+
+function checkSimulationSize(text: string, reserve = 0) {
+  if (
+    text.length + reserve > simulationMaxBytes ||
+    new TextEncoder().encode(text).length + reserve > simulationMaxBytes
+  )
+    throw Error(
+      reserve
+        ? `A cópia precisa caber em ${simulationMaxMiB} MiB mesmo com todas as tarefas concluídas.`
+        : simulationSizeWarning,
+    );
+}
+
+function compactSimulation(file: z.infer<typeof simulationFile>) {
+  const text = JSON.stringify(file);
+  // Cada dígito adicional até 100 ocupa um byte. A reserva usa a cópia compacta, sem a
+  // indentação do arquivo recebido, e mantém o progresso atual no arquivo salvo.
+  const reserve = file.jobs.reduce((sum, job) => sum + 3 - String(job.progress).length, 0);
+  checkSimulationSize(text, reserve);
+  return text;
+}
+
+export function saveSimulations(projects: readonly string[], jobs: readonly Task[]): string {
+  const own = jobs.filter((job) => job.id !== "demo");
+  if (projects.length > simulationLimit)
+    throw Error(`A cópia já atingiu o limite de ${simulationLimit} projetos.`);
+  if (own.length > simulationLimit)
+    throw Error(`A cópia já atingiu o limite de ${simulationLimit} tarefas.`);
+  const result = simulationFile.safeParse({
+    ...simulationFormat,
+    projects,
+    jobs: own.map(({ project, prompt, agents, mode, progress }) => ({
+      project,
+      prompt,
+      agents,
+      mode,
+      progress,
+    })),
+  });
+  if (!result.success) throw Error("Confira os projetos e as simulações antes de salvar.");
+  return compactSimulation(result.data);
+}
+
+export function readSimulations(text: string): Pick<Workspace, "projects" | "jobs"> {
+  checkSimulationSize(text);
+  let input: unknown;
+  try {
+    input = JSON.parse(text);
+  } catch {
+    throw Error("Arquivo JSON inválido. Escolha uma cópia das simulações do Arturo.");
+  }
+  const result = simulationFile.safeParse(input);
+  if (!result.success) throw Error("Cópia de simulações inválida ou incompatível com esta versão.");
+  compactSimulation(result.data);
+  const { projects, jobs } = result.data;
+  return {
+    projects,
+    // Índices exclusivos na aba vazia, separados dos IDs numéricos de novas tarefas.
+    jobs: jobs.map((job, index) => ({
+      ...job,
+      id: `restored-${index}`,
+      paused: job.progress < 100,
+    })),
+  };
+}
+
 export const diagnostic = z.strictObject({
   status: z.enum(["disabled", "chatgpt", "other", "signedOut", "unavailable", "unknown"]),
   execution: z.literal(false),
