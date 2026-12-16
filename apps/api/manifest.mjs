@@ -10,6 +10,7 @@ export const payload = [
   "AVISOS.txt",
   "apps/api/src/service.mjs",
   "apps/api/src/migrate.mjs",
+  "apps/api/src/mailer.mjs",
   "apps/web/dist/index.html",
   "versao.json",
   ...migrations.map((name) => `apps/api/src/${name}`),
@@ -45,7 +46,7 @@ export function candidate(version, sha, archiveHash, sumsHash) {
     pacote_sha256: archiveHash,
     sha256sums_interno_sha256: sumsHash,
     imagens_digests: {},
-    mail_incluido: false,
+    mail_incluido: true,
     migracao_head,
   };
 }

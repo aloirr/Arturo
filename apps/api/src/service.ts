@@ -1,5 +1,6 @@
 import { makeApp } from "./app";
 import { personal } from "./personal";
+import { mailSocket } from "./mail";
 
 const url = process.env.ARTURO_DATABASE_URL;
 if (!url) throw Error("Defina ARTURO_DATABASE_URL para o serviço.");
@@ -9,7 +10,11 @@ process.umask(0o077);
 const app = makeApp("service");
 try {
   // O serviço não herda perfis de CLI nem o motor de IA do computador pessoal.
-  await personal(app, port, { url, origin: process.env.ARTURO_ORIGIN });
+  await personal(app, port, {
+    url,
+    origin: process.env.ARTURO_ORIGIN,
+    sendCode: mailSocket(process.env.ARTURO_MAIL_SOCKET),
+  });
   for (const signal of ["SIGTERM", "SIGINT"] as const)
     process.once(signal, async () => {
       await app.close();

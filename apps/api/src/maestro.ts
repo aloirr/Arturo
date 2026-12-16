@@ -22,10 +22,12 @@ export async function maestro(
   const standard: Link = { id: "default", provider: "ChatGPT", label: "Codex padrão" };
   const running = new Set<string>();
   app.post("/v1/maestro", async (req, res) => {
-    const user = await session(db, req.cookies[key] ?? "");
+    const parsed = maestroAction.safeParse(req.body);
+    const activeUser =
+      parsed.success && parsed.data.action !== "list" ? req.headers["x-arturo-user"] : undefined;
+    const user = await session(db, req.cookies[key] ?? "", key, activeUser);
     if (!user || req.headers["x-arturo-user"] !== user.username)
       return res.code(401).send({ message: "Entre novamente no Arturo." });
-    const parsed = maestroAction.safeParse(req.body);
     if (!parsed.success)
       return res.code(400).send({ message: "Confira o perfil, os modelos e a conta." });
     const input = parsed.data;
@@ -101,7 +103,7 @@ export async function maestro(
         return denied();
       }
       if (!ok) return denied();
-      const active = await session(db, req.cookies[key] ?? "");
+      const active = await session(db, req.cookies[key] ?? "", key);
       if (active?.id !== user.id) return denied();
       if (input.action === "save") {
         const config: Saved = {
