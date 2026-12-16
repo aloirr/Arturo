@@ -496,3 +496,125 @@ test("RF-24 mantém a sessão exportável ao recusar a tarefa e o projeto de nú
   await button("Visão geral").click();
   await expect(draft).toHaveValue("Pedido 201");
 });
+
+test("RF-28 preserva o rascunho no cancelamento e prepara uma nova tarefa sem anexo", async ({
+  page,
+}) => {
+  test.setTimeout(35000);
+  const { button, rows } = copyControls(page);
+  const draft = page.getByLabel("Descrição da tarefa");
+  const project = button("Selecionar projeto");
+  const attach = (name: string) =>
+    page.locator("input[type=file]").setInputFiles({
+      name,
+      mimeType: "text/plain",
+      buffer: Buffer.alloc(0),
+    });
+  const source = "Rever o orçamento de abril";
+  const original = page.locator("main .item").filter({ hasText: source });
+  await button("Editar fluxo").click();
+  await page.getByRole("combobox", { name: "Planejamento", exact: true }).selectOption("Gemini");
+  await button("Salvar equipe").click();
+  await attach("abril.txt");
+  await pausedTask(page, source, "Planejamento mensal");
+  await project.click();
+  await button("Gestão financeira").click();
+  await button("Equipe de agentes").click();
+  await page.getByRole("button", { name: /Manual/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Claude" }).click();
+  await draft.fill("Conciliar notas");
+  await attach("notas.txt");
+  await button("Ver histórico").click();
+  await original.press("Enter");
+  await expect(page.getByRole("dialog")).toContainText("escolha o anexo novamente");
+  await button("Reutilizar pedido").click();
+  await expect(page.getByRole("dialog", { name: "Substituir rascunho?" })).toContainText(
+    "O anexo atual será removido.",
+  );
+  await button("Cancelar").click();
+  await expect(page.getByRole("dialog")).toContainText(source);
+  await page.keyboard.press("Escape");
+  await button("Visão geral").click();
+  await expect(draft).toHaveValue("Conciliar notas");
+  await expect(page.locator(".file")).toContainText("notas.txt");
+  await expect(project).toHaveText("Gestão financeira");
+  await button("Ver histórico").click();
+  await original.click();
+  await button("Reutilizar pedido").click();
+  await button("Substituir rascunho").click();
+  await expect(draft).toBeFocused();
+  await expect(draft).toHaveValue(source);
+  await expect(project).toHaveText("Planejamento mensal");
+  await expect(page.locator(".flow li").first()).toContainText("Gemini");
+  await expect(page.locator(".file")).toHaveCount(0);
+  await expect(button("Continuar")).toBeVisible();
+  await draft.fill("Rever o orçamento de maio");
+  await button("Executar").click();
+  await button("Pausar").click();
+  await button("Ver histórico").click();
+  await expect(rows).toHaveText(["Rever o orçamento de maio", source, "Dashboard financeiro"]);
+  await button("Arquivos").click();
+  await expect(page.locator("main")).toContainText("abril.txt");
+  await expect(page.locator("main")).not.toContainText("notas.txt");
+});
+
+test("RF-28 reutiliza uma tarefa manual concluída em tela pequena sem retomá-la", async ({
+  page,
+}) => {
+  const { button, rows } = copyControls(page);
+  const project = "Loja";
+  const prompt = "Comparar estoques";
+  await openCopy(
+    page,
+    [project],
+    [{ project, prompt, agents: ["Gemini"], mode: "Manual", progress: 100 }],
+  );
+  await button("Confirmar reabertura").click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByLabel("Alternar tema").click();
+  await page.locator("main .item").click();
+  await expect(button("Continuar simulação")).toHaveCount(0);
+  await button("Reutilizar pedido").press("Enter");
+  await expect(page.getByLabel("Descrição da tarefa")).toHaveValue(prompt);
+  await expect(page.getByLabel("Descrição da tarefa")).toBeFocused();
+  await expect(page.locator(".flow .Gemini")).toHaveCount(3);
+  await expect(page.locator("progress")).toHaveAttribute("value", "100");
+  await button("Ver histórico").click();
+  await expect(rows).toHaveText([prompt]);
+});
+
+test("RF-28 só pede confirmação quando há alteração no rascunho ou anexo", async ({ page }) => {
+  const { button } = copyControls(page);
+  const draft = page.getByLabel("Descrição da tarefa");
+  const reuse = async () => {
+    await button("Ver histórico").click();
+    await page.locator("main .item").click();
+    await button("Reutilizar pedido").click();
+  };
+  await reuse();
+  await expect(draft).toHaveValue("Dashboard financeiro");
+  await reuse();
+  await expect(draft).toBeFocused();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await button("Editar fluxo").click();
+  await page.getByRole("combobox", { name: "Planejamento", exact: true }).selectOption("Gemini");
+  await button("Salvar equipe").click();
+  await reuse();
+  const confirm = page.getByRole("dialog", { name: "Substituir rascunho?" });
+  await expect(confirm).toBeVisible();
+  await expect(confirm).not.toContainText("anexo");
+  await button("Substituir rascunho").click();
+  await expect(draft).toBeFocused();
+  await draft.clear();
+  await page.locator("input[type=file]").setInputFiles({
+    name: "referencia.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.alloc(0),
+  });
+  await reuse();
+  await expect(confirm).toContainText("O anexo atual será removido.");
+  await page.keyboard.press("Escape");
+  await button("Visão geral").click();
+  await expect(draft).toHaveValue("");
+  await expect(page.locator(".file")).toContainText("referencia.txt");
+});

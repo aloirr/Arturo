@@ -86,30 +86,33 @@ test("RF-06 sessão local, tarefa, pausa e retomada depois de sair", async ({ pa
   await expect(page.locator(".taskname")).toContainText("Projeto pessoal");
   await expect(selected).toHaveText("Projeto pessoal");
 });
+
+async function registerWithTask(page: Page, username: string, prompt: string) {
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await button("Criar conta local").click();
+  await fillAccount(page, testAccount(username));
+  await button("Criar conta").click();
+  await page.getByLabel("Descrição da tarefa").fill(prompt);
+  await button("Executar").click();
+  await button("Pausar").click();
+  await expect(button("Continuar")).toBeVisible();
+  await button("Ver histórico").click();
+}
+
 test("RF-21 outra conta na mesma aba começa sem filtros ou tarefas anteriores", async ({
   page,
 }) => {
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const query = page.getByRole("searchbox", { name: "Buscar tarefa" });
   const project = page.getByRole("combobox", { name: "Projeto" });
-  const register = async (username: string, prompt: string) => {
-    await button("Criar conta local").click();
-    await fillAccount(page, testAccount(username));
-    await button("Criar conta").click();
-    await page.getByLabel("Descrição da tarefa").fill(prompt);
-    await button("Executar").click();
-    await button("Pausar").click();
-    await expect(button("Continuar")).toBeVisible();
-    await button("Ver histórico").click();
-  };
   await page.goto(url);
-  await register("historico-a", "Orçamento mensal");
+  await registerWithTask(page, "historico-a", "Orçamento mensal");
   await query.fill("orcamento");
   await project.selectOption({ label: "Meu projeto" });
   await expect(page.locator("main .item b")).toHaveText(["Orçamento mensal"]);
   await page.getByRole("button", { name: /Minha conta/ }).click();
   await button("Sair da conta").click();
-  await register("historico-b", "Programar agenda");
+  await registerWithTask(page, "historico-b", "Programar agenda");
   await expect(query).toHaveValue("");
   await expect(project).toHaveValue("");
   await expect(page.locator("main .item b")).toHaveText(["Programar agenda"]);
@@ -167,4 +170,40 @@ test("RF-09 conexões locais em claro, escuro e celular, sem verificação autom
   await expect(page.locator(".probe details")).toHaveAttribute("open", "");
   await button("Simular com ChatGPT").click();
   await expect(page.locator(".flow .ChatGPT")).toHaveCount(3);
+});
+
+test("RF-28 só grava outro registro da conta depois de executar o pedido reutilizado", async ({
+  page,
+}) => {
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const field = page.getByLabel("Descrição da tarefa");
+  const prompt = "Rever o catálogo";
+  let creations = 0;
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url() === `${url}/v1/tasks`) creations++;
+  });
+  await page.goto(url);
+  // Uma equipe antiga de dois integrantes usa o primeiro também na etapa que falta.
+  await page.route(
+    `${url}/v1/tasks`,
+    (route) =>
+      route.continue({
+        postData: { ...route.request().postDataJSON(), agents: ["Gemini", "Claude"] },
+      }),
+    { times: 1 },
+  );
+  await registerWithTask(page, "reutilizar", prompt);
+  await page.locator("main .item").click();
+  await button("Reutilizar pedido").click();
+  await expect(field).toHaveValue(prompt);
+  await expect(field).toBeFocused();
+  await expect(page.locator(".flow li b")).toHaveText(["Gemini", "Claude", "Gemini"]);
+  expect(creations).toBe(1);
+  await button("Executar").click();
+  await button("Pausar").click();
+  await expect(button("Continuar")).toBeVisible();
+  expect(creations).toBe(2);
+  await page.reload();
+  await button("Ver histórico").click();
+  await expect(page.locator("main .item b")).toHaveText([prompt, prompt]);
 });
