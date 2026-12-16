@@ -1,4 +1,11 @@
-import { providers, modes, type Agent, type Task, type Request } from "@arturo/contracts";
+import {
+  providers,
+  modes,
+  simulationAgents,
+  type Agent,
+  type Task,
+  type Request,
+} from "@arturo/contracts";
 export type Job = Task;
 export const projects = ["Gestão financeira", "Loja virtual", "Portal do cliente"];
 export const example: Job = {
@@ -18,9 +25,7 @@ export const defaults = {
 };
 export function getTeam(mode: Request["mode"], team: Agent[], manual: Agent): Agent[] {
   if (mode === "Manual") return [manual];
-  if (mode === "Econômico") return ["Gemini"];
-  if (mode === "Automático") return ["ChatGPT"];
-  return team;
+  return mode === "Equipe de agentes" ? team : [simulationAgents[mode]];
 }
 export const indexAt = (progress: number) => (progress < 30 ? 0 : progress < 75 ? 1 : 2);
 export function labelAt(job: Job, index: number) {

@@ -1207,6 +1207,7 @@ dialog .primary,
   right: 1px;
   top: 1px;
 }
+.historyFilters input::placeholder,
 .security-form input::placeholder {
   color: var(--muted);
   opacity: 1;
@@ -1286,6 +1287,82 @@ dialog .primary,
 }
 .pad .choice {
   margin-top: 18px;
+}
+
+.historyActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.historyActions > .choice,
+.historyActions .simulationFiles button {
+  min-height: 44px;
+  margin-top: 0;
+  border-color: var(--muted);
+  font-size: 14px;
+}
+.historyActions dialog h2 {
+  margin-bottom: 0;
+}
+.simulationFiles {
+  display: grid;
+  gap: 12px;
+}
+.simulationFiles p {
+  margin: 0;
+  color: var(--text);
+}
+.simulationFiles [role="alert"],
+.simulationWarning {
+  color: #a63424;
+}
+.dark .simulationFiles [role="alert"],
+.dark .simulationWarning {
+  color: #ffad99;
+}
+.historyFilters {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 6px 16px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 4px;
+}
+.historyFilters label {
+  min-width: 0;
+}
+.historyFilters select,
+.historyFilters input:not([hidden]) {
+  height: 44px;
+  border-color: var(--muted);
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+.historyFilters p {
+  margin: 0;
+  color: var(--text);
+}
+.historyFilters button {
+  justify-self: end;
+  min-height: 44px;
+  padding-inline: 8px;
+  color: var(--blue);
+}
+@media (max-width: 570px) {
+  .historyActions > .choice {
+    width: 100%;
+  }
+  .historyFilters {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 8px;
+  }
+  .historyFilters label {
+    grid-column: 1 / -1;
+  }
+  .historyFilters select,
+  .historyFilters input {
+    font-size: 16px;
+  }
 }
 
 .connections {
