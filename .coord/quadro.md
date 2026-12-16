@@ -86,3 +86,5 @@ T-0117 · gerente-projetos · [Distribuição do servidor 0.8.0](tarefas/T-0117.
 
 T-0118 a T-0124 · [Histórico, cópias e reaproveitamento de pedidos](tarefas/T-0118.md).
 A 0.9.0 integra a busca e a cópia já ensaiadas. A 0.10.0 prepara um novo pedido a partir do anterior. RF-21, RF-24, RF-28, RN-SEG-04 e RN-UI-02. A implantação da 0.8.0 é independente.
+
+T-0125 · gerente-projetos · [Distribuição do servidor 0.10.0](tarefas/T-0125.md). RF-20 e RN-ENT-01. Pacote aprovado na issue 75 e verificado para publicação.
