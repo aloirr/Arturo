@@ -1,4 +1,4 @@
-# Arturo · 0.7.0
+# Arturo
 
 O Arturo permite planejar uma tarefa em português e simular o trabalho de uma equipe. As cotas e o progresso são ilustrativos. O painel não envia pedidos a provedores de IA.
 
@@ -13,9 +13,13 @@ O Arturo permite planejar uma tarefa em português e simular o trabalho de uma e
 
 A demonstração reinicia quando você fecha ou recarrega a aba. Para continuar outro dia sem criar conta, [experimente a prévia com busca e cópia em arquivo](docs/previas/README.md). A conta local descrita abaixo salva projetos e tarefas no computador.
 
-O [endereço do Arturo](https://arturo.macuxifdv.com.br/) leva à página da versão no GitHub enquanto o serviço com login aguarda ativação. Há também uma [cópia do ZIP no repositório](https://github.com/aloirr/Arturo/raw/67d9e60a0dd35f92312a1b3dc756b78e5c0a8378eb96ce05c45ec75d3a51a9ee/docs/Arturo-simulador-0.7.0.zip).
+Há também uma [cópia do ZIP no repositório](https://github.com/aloirr/Arturo/raw/67d9e60a0dd35f92312a1b3dc756b78e5c0a8378eb96ce05c45ec75d3a51a9ee/docs/Arturo-simulador-0.7.0.zip).
 
 ## Serviço com PostgreSQL
+
+A partir da versão 0.8.0, entre no [painel do Arturo](https://arturo.macuxifdv.com.br/) com seu **e-mail**. No primeiro acesso da conta inicial, escolha **Primeiro acesso** ou informe qualquer texto no campo de senha e clique em **Entrar**. Crie a senha, repita-a e escolha **Enviar código**. Digite os seis dígitos no mesmo navegador em até dez minutos e clique em **Confirmar e entrar**. Nos próximos acessos, use seu e-mail e a senha cadastrada. O painel nunca pede que você envie sua senha por e-mail.
+
+A [decisão de segurança](docs/decisoes/0010-primeiro-acesso.md) e a [atualização do serviço](docs/operacao/atualizar-arturo.md) descrevem a versão nova. Para consultar a versão publicada, abra a [saúde do serviço](https://arturo.macuxifdv.com.br/v1/saude).
 
 O serviço salva contas, projetos, simulações e o **Caderno** no PostgreSQL do servidor. Em **Maestro**, escolha um dos nove perfis e use a equipe sugerida na próxima simulação. O serviço mantém desativados os logins de provedores, as ferramentas do computador pessoal e a inferência local.
 
